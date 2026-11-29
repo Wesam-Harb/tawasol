@@ -65,7 +65,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             type="button"
             onClick={handleSave}
             disabled={isPending}
-            className="px-4 py-1.5 rounded-full bg-linear-to-r from-primary-container to-primary-fixed-dim text-on-primary-fixed font-bold text-[14px] shadow-sm hover:opacity-95 active:scale-95 transition-all cursor-pointer"
+            className="px-4 py-1.5 rounded-xl bg-primary text-on-primary font-semibold text-[14px] shadow-sm hover:bg-[#1D4ED8] active:scale-[0.98] transition-all cursor-pointer"
           >
             Save
           </button>

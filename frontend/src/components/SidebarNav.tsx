@@ -48,11 +48,13 @@ export const SidebarNav: React.FC = () => {
           className="flex items-center gap-space-sm px-space-xs cursor-pointer group select-none"
         >
           <PulseLogo size={36} />
-          <div className="flex items-baseline gap-1">
-            <span className="text-[24px] font-extrabold tracking-tight text-on-surface group-hover:text-primary transition-colors">
-              Pulse
+          <div className="flex flex-col leading-none">
+            <span className="text-[22px] font-bold tracking-tight text-on-surface group-hover:text-primary transition-colors">
+              Tawasol
             </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse" />
+            <span className="brand-arabic text-[13px] font-medium text-on-surface-variant">
+              تواصل
+            </span>
           </div>
         </div>
 
@@ -86,7 +88,7 @@ export const SidebarNav: React.FC = () => {
                       </span>
                     </div>
                     {item.badge !== undefined && item.badge > 0 && (
-                      <span className="text-[12px] bg-primary-container text-on-primary-fixed font-bold px-2 py-0.5 rounded-full shadow-[0_0_12px_rgba(0,210,255,0.4)]">
+                      <span className="text-[12px] bg-primary text-on-primary font-bold px-2 py-0.5 rounded-full">
                         {item.badge}
                       </span>
                     )}
@@ -100,7 +102,7 @@ export const SidebarNav: React.FC = () => {
         {/* Post Action Button */}
         <button
           onClick={() => setIsNewPostModalOpen(true)}
-          className="mt-space-sm w-full py-space-sm px-space-lg rounded-full bg-linear-to-r from-primary-container to-primary-fixed-dim text-on-primary-fixed text-[17px] font-bold shadow-[0_0_20px_-4px_rgba(0,210,255,0.45)] hover:shadow-[0_0_24px_rgba(0,210,255,0.6)] active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
+          className="mt-space-sm w-full py-space-sm px-space-lg rounded-xl bg-primary text-on-primary text-[17px] font-semibold shadow-sm hover:bg-[#1D4ED8] active:bg-[#1E40AF] active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2"
         >
           <Feather className="w-5 h-5" />
           <span>Post</span>
@@ -159,7 +161,7 @@ export const SidebarNav: React.FC = () => {
                   {user?.username.slice(0, 2).toUpperCase()}
                 </div>
               )}
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-background ring-1 ring-background" />
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-success border border-background ring-1 ring-background" aria-label="Online" />
             </div>
             <div className="flex flex-col truncate text-left">
               <div className="flex items-center gap-1">

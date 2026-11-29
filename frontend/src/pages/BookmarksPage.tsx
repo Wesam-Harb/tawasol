@@ -21,7 +21,7 @@ export const BookmarksPage: React.FC = () => {
               <Bookmark className="w-7 h-7" />
             </div>
             <p className="text-[18px] font-bold text-on-surface">
-              Save pulses for later
+              Save posts for later
             </p>
             <p className="text-[13px] text-outline max-w-xs mt-1">
               Don’t let the good ones fly away! Tap the bookmark icon on any

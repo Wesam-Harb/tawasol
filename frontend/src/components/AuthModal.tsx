@@ -166,7 +166,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         : `@${regUsername.replace(/[^a-zA-Z0-9_]/g, "")}`;
 
       const payload: RegisterPayload = {
-        fullName: regFullName || "Pulse Citizen",
+        fullName: regFullName || "Tawasol member",
         username: cleanUsername,
         email: regEmail,
         password: regPassword,
@@ -189,7 +189,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
 
         setIsLoading(false);
-        setSuccessMessage("Account created! Welcome to Pulse");
+        setSuccessMessage("Account created. Welcome to Tawasol");
 
         setTimeout(() => {
           setSuccessMessage(null);
@@ -253,7 +253,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             type="button"
             onClick={handleClose}
             className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
-            title={isPage ? "Explore Pulse without signing in" : "Close"}
+            title={isPage ? "Explore Tawasol without signing in" : "Close"}
           >
             <X className="w-4 h-4" />
           </button>
@@ -261,22 +261,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Header & Brand Presentation */}
         <div className="flex flex-col items-center text-center space-y-space-xs mb-space-lg">
-          <div className="relative w-14 h-14 rounded-full p-1 bg-surface-container-high/60 flex items-center justify-center shadow-lg shadow-primary-container/20 group">
-            <PulseLogo size={42} />
+          <div className="relative w-14 h-14 flex items-center justify-center">
+            <PulseLogo size={48} />
           </div>
 
-          <div className="inline-flex items-center space-x-1.5 pt-space-xs">
-            <span className="text-[26px] font-extrabold tracking-tight text-on-surface">
-              Pulse
+          <div className="inline-flex flex-col items-center pt-space-xs">
+            <span className="text-[26px] font-bold tracking-tight text-on-surface">
+              Tawasol
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-primary-container/15 text-primary text-[11px] font-bold uppercase tracking-wider">
-              v2.4 Live
+            <span className="brand-arabic text-[15px] text-on-surface-variant">
+              تواصل
             </span>
           </div>
           <p className="text-[14px] text-on-surface-variant max-w-xs text-center leading-relaxed">
             {mode === "login"
-              ? "Sign in to access your custom social mesh and high-velocity feed."
-              : "Join the decentralized conversation across the real-time social mesh."}
+              ? "Sign in to pick up your conversations."
+              : "Join Tawasol. Connect, share, and belong."}
           </p>
 
           {/* Quick link if already authenticated */}
@@ -399,7 +399,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type="email"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="name@pulse.social"
+                    placeholder="name@example.com"
                     required
                     className="w-full py-2.5 px-3 bg-transparent text-on-surface text-[14px] placeholder:text-outline focus:outline-none"
                   />
@@ -512,7 +512,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type="email"
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
-                    placeholder="alexander@pulse.social"
+                    placeholder="name@example.com"
                     required
                     className="w-full py-2.5 px-3 bg-transparent text-on-surface text-[14px] placeholder:text-outline focus:outline-none"
                   />
@@ -572,7 +572,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   /* Avatar Preview Card */
                   <div className="relative p-2.5 rounded-xl bg-surface-container-high/80 border border-primary/30 flex items-center justify-between group animate-fadeIn">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="relative w-14 h-14 rounded-full p-0.5 bg-gradient-to-tr from-primary-container to-secondary shrink-0 shadow-md">
+                      <div className="relative w-14 h-14 rounded-full shrink-0 border border-outline-variant">
                         <img
                           src={avatarPreviewUrl}
                           alt="Avatar Preview"

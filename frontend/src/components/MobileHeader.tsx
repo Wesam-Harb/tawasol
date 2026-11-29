@@ -16,8 +16,13 @@ export const MobileHeader: React.FC = () => {
         className="flex items-center gap-space-sm cursor-pointer select-none"
       >
         <PulseLogo size={28} />
-        <span className="text-[20px] font-bold tracking-tight text-on-surface">
-          Pulse
+        <span className="flex flex-col leading-none">
+          <span className="text-[18px] font-bold tracking-tight text-on-surface">
+            Tawasol
+          </span>
+          <span className="brand-arabic text-[11px] text-on-surface-variant">
+            تواصل
+          </span>
         </span>
       </div>
 
@@ -53,7 +58,7 @@ export const MobileHeader: React.FC = () => {
             src={currentUser?.image}
             className="w-8 h-8 rounded-full object-cover ring-1 ring-primary/40 active:scale-95 transition-transform"
           />
-          <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border border-background" />
+          <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-success border border-background" />
         </button>
       </div>
     </header>

@@ -37,8 +37,8 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <p className="text-[13px] text-on-surface-variant mb-4">
-            Manage your visual environment. Pulse Obsidian Stream is optimized
-            for deep OLED contrast and low-latency rendering.
+            Choose a calm light canvas or a deep navy dark mode. Tawasol Blue
+            stays the color for actions in both.
           </p>
 
           {/* Mode Switcher */}
@@ -51,15 +51,15 @@ export const SettingsPage: React.FC = () => {
                   : "border-outline-variant/30 bg-surface-container hover:bg-surface-container-high"
               }`}
             >
-              <div className="w-8 h-8 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-cyan-400">
+              <div className="w-8 h-8 rounded-full bg-[#0F172A] border border-[#334155] flex items-center justify-center text-primary">
                 <Moon className="w-4 h-4" />
               </div>
               <div>
                 <div className="text-[14px] font-bold text-on-surface">
-                  Obsidian Dark
+                  Dark
                 </div>
                 <div className="text-[11px] text-outline">
-                  Default theme for power users
+                  Deep Navy surfaces
                 </div>
               </div>
             </button>
@@ -72,15 +72,15 @@ export const SettingsPage: React.FC = () => {
                   : "border-outline-variant/30 bg-surface-container hover:bg-surface-container-high"
               }`}
             >
-              <div className="w-8 h-8 rounded-full bg-white border border-slate-300 flex items-center justify-center text-sky-600">
+              <div className="w-8 h-8 rounded-full bg-white border border-[#E2E8F0] flex items-center justify-center text-primary">
                 <Sun className="w-4 h-4" />
               </div>
               <div>
                 <div className="text-[14px] font-bold text-on-surface">
-                  Precision Light
+                  Light
                 </div>
                 <div className="text-[11px] text-outline">
-                  Crisp daytime clarity
+                  Soft Gray canvas
                 </div>
               </div>
             </button>
@@ -151,7 +151,7 @@ export const SettingsPage: React.FC = () => {
           <button
             disabled={isLoggingOut}
             onClick={() => logout()}
-            className="w-full py-2.5 px-4 rounded-xl bg-linear-to-r from-primary-container/20 to-secondary-container/20 hover:from-primary-container/30 hover:to-secondary-container/30 text-primary border border-primary/30 text-[13px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-xl bg-surface text-primary border border-primary/40 hover:bg-primary/5 text-[13px] font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
             <LockOpen className="w-4 h-4" />
             <span>
@@ -163,9 +163,9 @@ export const SettingsPage: React.FC = () => {
         {/* Security & Shield */}
         <section className="bg-surface-container-low rounded-2xl p-space-md border border-outline-variant/20 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+            <ShieldCheck className="w-5 h-5 text-success" />
             <h2 className="text-[16px] font-bold text-on-surface">
-              PulseShield™ Security
+              Account protection
             </h2>
           </div>
 
@@ -174,9 +174,8 @@ export const SettingsPage: React.FC = () => {
               <span className="text-on-surface-variant">
                 End-to-End Mesh Encryption
               </span>
-              <span className="text-emerald-400 font-bold flex items-center gap-1 text-[12px]">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />{" "}
-                Active
+              <span className="text-success font-semibold flex items-center gap-1 text-[12px]">
+                <span className="w-2 h-2 rounded-full bg-success" /> Active
               </span>
             </div>
             <div className="flex items-center justify-between py-2 border-b border-outline-variant/10">

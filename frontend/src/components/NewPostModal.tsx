@@ -66,7 +66,7 @@ export const NewPostModal: React.FC<NewPostModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between pb-space-sm border-b border-outline-variant/20 mb-space-sm">
           <span className="text-[16px] font-bold text-on-surface">
-            Compose Cosmic Pulse
+            New post
           </span>
           <button
             onClick={onClose}
@@ -87,7 +87,7 @@ export const NewPostModal: React.FC<NewPostModalProps> = ({
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="What's happening in your universe?"
+              placeholder="What's happening?"
               rows={4}
               className="w-full bg-transparent text-on-surface placeholder:text-outline text-[16px] resize-none focus:outline-none py-1"
             />
@@ -138,7 +138,7 @@ export const NewPostModal: React.FC<NewPostModalProps> = ({
               type="button"
               onClick={handleCreatePost}
               disabled={!content.trim() || isPending}
-              className="px-space-md py-1.5 rounded-full bg-linear-to-r from-primary-container to-primary-fixed-dim text-on-primary-fixed text-[14px] font-bold shadow-[0_0_16px_-2px_rgba(0,210,255,0.45)] hover:shadow-[0_0_20px_rgba(0,210,255,0.6)] active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
+              className="px-space-md py-1.5 rounded-xl bg-primary text-on-primary text-[14px] font-semibold shadow-sm hover:bg-[#1D4ED8] active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
             >
               {isPending ? "Posting" : "Post"}
             </button>

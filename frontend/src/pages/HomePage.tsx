@@ -96,7 +96,7 @@ export const HomePage: React.FC = () => {
             <textarea
               value={composerText}
               onChange={(e) => setComposerText(e.target.value)}
-              placeholder="What's happening in your universe?"
+              placeholder="What's happening?"
               rows={2}
               className="w-full bg-transparent text-on-surface placeholder:text-outline text-[16px] resize-none focus:outline-none py-1"
             />
@@ -149,7 +149,7 @@ export const HomePage: React.FC = () => {
               type="button"
               onClick={handleCreatePost}
               disabled={!composerText.trim() || isPending}
-              className="px-space-md py-1.5 rounded-full bg-linear-to-r from-primary-container to-primary-fixed-dim text-on-primary-fixed text-[14px] font-bold shadow-[0_0_16px_-2px_rgba(0,210,255,0.45)] hover:shadow-[0_0_20px_rgba(0,210,255,0.6)] active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
+              className="px-space-md py-1.5 rounded-xl bg-primary text-on-primary text-[14px] font-semibold shadow-sm hover:bg-[#1D4ED8] active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
             >
               {isPending ? "Posting" : "Post"}
             </button>
@@ -202,7 +202,7 @@ export const HomePage: React.FC = () => {
                 className={`px-space-md py-1 rounded-full text-[14px] font-bold transition-all shrink-0 cursor-pointer ${
                   suggestion.isFollowed
                     ? "bg-surface-container text-on-surface hover:bg-surface-container-high border border-outline-variant/40"
-                    : "bg-inverse-surface text-inverse-on-surface hover:opacity-90 active:scale-95 shadow-sm"
+                    : "bg-primary text-on-primary hover:bg-[#1D4ED8] active:scale-95 shadow-sm"
                 }`}
               >
                 {suggestion.isFollowed ? "Following" : "Follow"}
@@ -217,7 +217,7 @@ export const HomePage: React.FC = () => {
         <section className="flex flex-col items-center justify-center px-space-md py-space-xl text-center bg-surface border-b border-outline-variant/30">
           <Globe className="w-10 h-10 text-primary-container mb-space-sm" />
           <h2 className="text-lg font-bold text-on-surface">
-            You&apos;re new to Pulse
+            You&apos;re new to Tawasol
           </h2>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-on-surface-variant">
             Follow some users to fill your home feed with content you care
@@ -226,7 +226,7 @@ export const HomePage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate("/explore")}
-            className="mt-space-md rounded-full bg-primary-container px-space-md py-2 text-sm font-bold text-on-primary-fixed transition-opacity hover:opacity-90 cursor-pointer"
+            className="mt-space-md rounded-xl bg-primary px-space-md py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-[#1D4ED8] cursor-pointer"
           >
             Explore users
           </button>
@@ -254,9 +254,7 @@ export const HomePage: React.FC = () => {
             }`}
           />
           <span className="text-[12px] font-semibold">
-            {isLoadingMore
-              ? "Synchronizing nodes..."
-              : "Loading more cosmic pulses..."}
+            {isLoadingMore ? "Loading..." : "Load more posts"}
           </span>
         </button>
       </div>

@@ -24,7 +24,7 @@ export const MobileNav: React.FC = () => {
       <button
         onClick={() => setIsNewPostModalOpen(true)}
         aria-label="New post"
-        className="lg:hidden fixed bottom-18 right-4 w-13 h-13 rounded-full bg-linear-to-r from-primary-container to-primary-fixed-dim text-on-primary-fixed shadow-[0_4px_20px_rgba(0,210,255,0.5)] flex items-center justify-center z-40 active:scale-95 transition-transform cursor-pointer"
+        className="lg:hidden fixed bottom-18 right-4 w-13 h-13 rounded-full bg-primary text-on-primary shadow-md flex items-center justify-center z-40 active:scale-95 transition-transform cursor-pointer"
       >
         <Plus className="w-6 h-6 stroke-[2.5]" />
       </button>
@@ -52,7 +52,7 @@ export const MobileNav: React.FC = () => {
                     className={`w-6 h-6 ${isActive ? "stroke-[2.5]" : "stroke-2"}`}
                   />
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-primary-container shadow-[0_0_8px_rgba(0,210,255,0.8)]" />
+                    <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-primary" />
                   )}
                 </>
               )}

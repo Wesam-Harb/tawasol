@@ -63,7 +63,7 @@ export const NotificationsPage: React.FC = () => {
               Notifications
             </h1>
             {unreadNotificationsCount > 0 && (
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary-container text-on-primary-fixed text-[12px] font-bold shadow-[0_0_10px_rgba(0,210,255,0.4)]">
+              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-on-primary text-[12px] font-bold">
                 {unreadNotificationsCount}
               </span>
             )}
@@ -119,7 +119,7 @@ export const NotificationsPage: React.FC = () => {
           >
             {/* Unread Indicator Bar */}
             {item.read === false && (
-              <div className="absolute left-0 top-0 bottom-0 w-1 bg-linear-to-b from-primary-container to-secondary" />
+              <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />
             )}
 
             <div className="flex gap-space-md items-center">
@@ -209,7 +209,7 @@ export const NotificationsPage: React.FC = () => {
                           className={`shrink-0 px-space-md py-1.5 rounded-full text-[14px] font-bold transition-all cursor-pointer ${
                             isFollowingDrAris
                               ? "bg-surface-container text-on-surface border border-outline-variant/40"
-                              : "bg-linear-to-r from-primary-container to-primary-fixed-dim text-on-primary-fixed shadow-[0_0_16px_rgba(0,210,255,0.4)] hover:shadow-[0_0_22px_rgba(0,210,255,0.6)] active:scale-95"
+                              : "bg-primary text-on-primary shadow-sm hover:bg-[#1D4ED8] active:scale-95"
                           }`}
                         >
                           {isFollowingDrAris ? "Following" : "Follow Back"}

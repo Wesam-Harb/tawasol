@@ -115,7 +115,7 @@ export const ProfilePage: React.FC = () => {
         <div className="flex items-end justify-between -mt-16 sm:-mt-20 mb-space-sm">
           {/* Avatar with Live Indicator */}
           <div className="relative group">
-            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1 bg-linear-to-tr from-primary-container via-surface-container-high to-secondary-container shadow-[0_0_24px_rgba(0,210,255,0.3)]">
+            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1 bg-surface border border-outline-variant">
               {user?.image ? (
                 <img
                   src={user?.image}
@@ -131,7 +131,7 @@ export const ProfilePage: React.FC = () => {
               )}
             </div>
             <span
-              className="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-emerald-400 border-2 border-background shadow-[0_0_8px_rgba(52,211,153,0.8)]"
+              className="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-success border-2 border-background"
               title="Online now"
             />
           </div>
@@ -230,7 +230,7 @@ export const ProfilePage: React.FC = () => {
             >
               <span>{tab.label}</span>
               {isActive && (
-                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-1 bg-linear-to-r from-primary to-primary-container rounded-t-full shadow-[0_0_10px_rgba(0,210,255,0.7)]" />
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-1 bg-primary rounded-t-full" />
               )}
             </button>
           );

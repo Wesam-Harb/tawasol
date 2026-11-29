@@ -14,7 +14,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [theme, setThemeState] = useState<Theme>(() => {
     const saved = localStorage.getItem('pulse-theme');
     if (saved === 'dark' || saved === 'light') return saved;
-    return 'dark'; // Obsidian Stream is dark by default
+    return 'light';
   });
 
   useEffect(() => {

@@ -18,7 +18,7 @@ export const ExplorePage: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search Pulse posts, #hashtags, or people"
+            placeholder="Search posts, #hashtags, or people"
             className="w-full bg-surface-container-low text-on-surface text-[15px] pl-11 pr-10 py-2.5 rounded-full border border-outline-variant/30 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-outline"
           />
           {searchQuery && (

@@ -115,7 +115,7 @@ export const FollowListPage: React.FC<FollowListPageProps> = ({
               {formatCount(currentUser?.followersCount)}
             </span>
             {activeTab === "followers" && (
-              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-linear-to-r from-primary to-primary-container rounded-t-full shadow-[0_0_10px_rgba(0,210,255,0.7)]" />
+              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-primary rounded-t-full" />
             )}
           </button>
 
@@ -135,7 +135,7 @@ export const FollowListPage: React.FC<FollowListPageProps> = ({
               {formatCount(currentUser?.followingCount)}
             </span>
             {activeTab === "following" && (
-              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-linear-to-r from-primary to-primary-container rounded-t-full shadow-[0_0_10px_rgba(0,210,255,0.7)]" />
+              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-primary rounded-t-full" />
             )}
           </button>
         </div>
@@ -229,12 +229,12 @@ export const FollowListPage: React.FC<FollowListPageProps> = ({
                       }
                       onMouseEnter={() => setHoveredUnfollowId(user._id)}
                       onMouseLeave={() => setHoveredUnfollowId(null)}
-                      className={`shrink-0 px-4 py-1.5 rounded-full text-[13px] font-bold transition-all cursor-pointer flex items-center gap-1.5 min-w-26.5 justify-center ${
+                      className={`shrink-0 px-4 py-1.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer flex items-center gap-1.5 min-w-26.5 justify-center ${
                         user.isFollowed
                           ? isHoveringFollowing
-                            ? "bg-rose-500/15 text-rose-400 border border-rose-500/40"
+                            ? "bg-error-container text-error border border-error/30"
                             : "bg-surface-container text-on-surface border border-outline-variant/40"
-                          : "bg-linear-to-r from-primary-container to-primary-fixed-dim text-on-primary-fixed shadow-[0_0_14px_rgba(0,210,255,0.3)] hover:shadow-[0_0_20px_rgba(0,210,255,0.5)] active:scale-95"
+                          : "bg-primary text-on-primary shadow-sm hover:bg-[#1D4ED8] active:scale-95"
                       }`}
                     >
                       {user.isFollowed ? (
@@ -280,7 +280,7 @@ export const FollowListPage: React.FC<FollowListPageProps> = ({
               {query.trim()
                 ? `Try searching with a different name or handle.`
                 : activeTab === "following"
-                  ? "Accounts you follow across Pulse will appear here."
+                  ? "Accounts you follow will appear here."
                   : "When people follow you, they will show up here."}
             </p>
           </div>

@@ -105,7 +105,7 @@ export const RightSidebar: React.FC = () => {
                 className={`px-space-md py-1 rounded-full text-[14px] font-bold transition-all shrink-0 cursor-pointer ${
                   suggestion.isFollowed
                     ? "bg-surface-container text-on-surface hover:bg-surface-container-high border border-outline-variant/40"
-                    : "bg-inverse-surface text-inverse-on-surface hover:opacity-90 active:scale-95 shadow-sm"
+                    : "bg-primary text-on-primary hover:bg-[#1D4ED8] active:scale-95 shadow-sm"
                 }`}
               >
                 {suggestion.isFollowed ? "Following" : "Follow"}
@@ -130,7 +130,7 @@ export const RightSidebar: React.FC = () => {
           <a href="#" className="hover:underline hover:text-on-surface">
             Accessibility
           </a>
-          <span>© 2025 Pulse Corp.</span>
+          <span>© 2026 Tawasol · Connect · Share · Belong</span>
         </div>
       </footer>
     </aside>
