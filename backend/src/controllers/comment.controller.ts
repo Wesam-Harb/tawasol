@@ -146,21 +146,40 @@ export const editComment = asyncHandler(
 export const getCommentsByPostId = asyncHandler(
   async (req: Request, res: Response, next: NextFunction) => {
     const postId = req.params.id;
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const page = Math.max(1, parseInt(req.query.page as string, 10) || 1);
+    const limit = Math.min(
+      50,
+      Math.max(1, parseInt(req.query.limit as string, 10) || 15),
+    );
+    const skip = (page - 1) * limit;
 
     if (!mongoose.Types.ObjectId.isValid(postId as string)) {
       return next(AppError.createError(400, "Invalid Post ID format", "fail"));
     }
 
-    const comments = await Comment.find({ post: postId })
-      .populate("user", " username image")
-      .skip((page - 1) * limit)
-      .limit(limit);
+    const [comments, totalComments] = await Promise.all([
+      Comment.find({ post: postId })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate("user", "username image")
+        .lean(),
+      Comment.countDocuments({ post: postId }),
+    ]);
+
+    const totalPages = Math.ceil(totalComments / limit);
 
     res.status(200).json({
       status: "success",
+      results: comments.length,
       data: { comments },
+      pagination: {
+        page,
+        limit,
+        total: totalComments,
+        totalPages,
+        hasMore: page < totalPages,
+      },
     });
   },
 );

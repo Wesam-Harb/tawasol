@@ -89,6 +89,14 @@ export interface FollowSuggestion {
   isFollowing?: boolean;
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
 export interface Comment {
   _id: string;
   user: { _id: string; username: string; image: string };

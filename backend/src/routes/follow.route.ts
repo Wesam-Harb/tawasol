@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { verifyToken } from "../middlewares/verifyToken.js";
+import { writeLimiter } from "../middlewares/rateLimiter.js";
 
 import {
   followUser,
@@ -14,7 +15,7 @@ router.route("/followers").get(verifyToken, getMyFollowers);
 router.route("/following").get(verifyToken, getMyFollowing);
 router
   .route("/:id")
-  .post(verifyToken, followUser)
-  .delete(verifyToken, unfollowUser);
+  .post(verifyToken, writeLimiter, followUser)
+  .delete(verifyToken, writeLimiter, unfollowUser);
 
 export default router;

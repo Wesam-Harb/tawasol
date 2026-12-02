@@ -34,6 +34,15 @@ function transformPostsInCache(
   }
 
   if (typeof old === "object" && old !== null) {
+    if ("pages" in old && Array.isArray(old.pages)) {
+      return {
+        ...old,
+        pages: old.pages.map((page) =>
+          transformPostsInCache(page, transformList, transformSingle),
+        ),
+      };
+    }
+
     if ("data" in old && typeof old.data === "object" && old.data !== null) {
       if ("posts" in old.data && isPostArray(old.data.posts)) {
         return {

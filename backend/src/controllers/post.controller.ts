@@ -18,6 +18,71 @@ type UserPayload = {
   id: string;
 };
 
+const DEFAULT_PAGE_LIMIT = 15;
+
+function parsePagination(
+  query: Request["query"],
+  defaultLimit = DEFAULT_PAGE_LIMIT,
+) {
+  const page = Math.max(1, parseInt(query.page as string, 10) || 1);
+  const limit = Math.min(
+    50,
+    Math.max(1, parseInt(query.limit as string, 10) || defaultLimit),
+  );
+  const skip = (page - 1) * limit;
+  return { page, limit, skip };
+}
+
+function buildPagination(page: number, limit: number, total: number) {
+  const totalPages = Math.ceil(total / limit);
+  return {
+    page,
+    limit,
+    total,
+    totalPages,
+    hasMore: page < totalPages,
+  };
+}
+
+function invalidateExploreCache() {
+  cache
+    .keys()
+    .filter((key) => key.startsWith("feed:explore"))
+    .forEach((key) => cache.del(key));
+}
+
+async function attachUserPostFlags<T extends { _id: mongoose.Types.ObjectId }>(
+  posts: T[],
+  currentUserId?: string,
+) {
+  if (!currentUserId || posts.length === 0) {
+    return posts.map((post) => ({
+      ...post,
+      isLiked: false,
+      isBookmarked: false,
+    }));
+  }
+
+  const postIds = posts.map((p) => p._id);
+  const [userLikes, userBookmarks] = await Promise.all([
+    Like.find({ user: currentUserId, post: { $in: postIds } })
+      .select("post")
+      .lean(),
+    Bookmark.find({ user: currentUserId, post: { $in: postIds } })
+      .select("post")
+      .lean(),
+  ]);
+
+  const likedSet = new Set(userLikes.map((l) => l.post.toString()));
+  const bookmarkedSet = new Set(userBookmarks.map((b) => b.post.toString()));
+
+  return posts.map((post) => ({
+    ...post,
+    isLiked: likedSet.has(post._id.toString()),
+    isBookmarked: bookmarkedSet.has(post._id.toString()),
+  }));
+}
+
 export const createPost = asyncHandler(
   async (req: Request, res: Response, next: NextFunction) => {
     const { content } = req.body;
@@ -45,7 +110,7 @@ export const createPost = asyncHandler(
     });
 
     // Invalidate explore feed cache so the new post appears promptly
-    cache.del("feed:explore");
+    invalidateExploreCache();
 
     res.status(201).json({
       status: "success",
@@ -90,7 +155,7 @@ export const editPost = asyncHandler(
     }
 
     await post.save();
-    cache.del("feed:explore");
+    invalidateExploreCache();
     await post.populate("user", "username fullName image");
 
     res.status(200).json({
@@ -103,40 +168,29 @@ export const getUserPosts = asyncHandler(
   async (req: Request, res: Response, next: NextFunction) => {
     const currentUser = req.user as UserPayload;
     const targetUserId = req.params.id || currentUser.id;
+    const { page, limit, skip } = parsePagination(req.query);
 
     if (!mongoose.Types.ObjectId.isValid(targetUserId as string)) {
       return next(AppError.createError(400, "Invalid User ID format", "fail"));
     }
 
-    const posts = await Post.find({ user: targetUserId })
-      .sort({ createdAt: -1 })
-      .populate("user", "username fullName image")
-      .lean();
-
-    const postIds = posts.map((p) => p._id);
-
-    const [userLikes, userBookmarks] = await Promise.all([
-      Like.find({ user: currentUser.id, post: { $in: postIds } })
-        .select("post")
+    const [posts, totalPosts] = await Promise.all([
+      Post.find({ user: targetUserId })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate("user", "username fullName image")
         .lean(),
-      Bookmark.find({ user: currentUser.id, post: { $in: postIds } })
-        .select("post")
-        .lean(),
+      Post.countDocuments({ user: targetUserId }),
     ]);
 
-    const likedSet = new Set(userLikes.map((l) => l.post.toString()));
-    const bookmarkedSet = new Set(userBookmarks.map((b) => b.post.toString()));
-
-    const formattedPosts = posts.map((post) => ({
-      ...post,
-      isLiked: likedSet.has(post._id.toString()),
-      isBookmarked: bookmarkedSet.has(post._id.toString()),
-    }));
+    const formattedPosts = await attachUserPostFlags(posts, currentUser.id);
 
     res.status(200).json({
       status: "success",
       results: formattedPosts.length,
       data: { posts: formattedPosts },
+      pagination: buildPagination(page, limit, totalPosts),
     });
   },
 );
@@ -145,70 +199,11 @@ export const getLikedPosts = asyncHandler(
     const currentUserId = new mongoose.Types.ObjectId(
       (req.user as { id: string }).id,
     );
+    const { page, limit, skip } = parsePagination(req.query);
 
-    // 1. Fetch likes with populated post & author
-    const likes = await Like.find({ user: currentUserId })
-      .sort({ createdAt: -1 })
-      .limit(20)
-      .populate({
-        path: "post",
-        populate: {
-          path: "user",
-          select: "fullName username image",
-        },
-      })
-      .lean();
-
-    // 2. Filter out nulls in case referenced posts were deleted
-    const validPosts = likes
-      .map((like) => like.post)
-      .filter((post): post is NonNullable<typeof post> => post !== null);
-
-    // 3. Extract the post IDs to query bookmarks in one batch
-    const postIds = validPosts.map((post: any) => post._id);
-
-    // 4. Find all bookmarks for these posts by the current user
-    const userBookmarks = await Bookmark.find({
-      user: currentUserId,
-      post: { $in: postIds },
-    })
-      .select("post")
-      .lean();
-
-    // 5. Store bookmarked post IDs in a Set for O(1) lookups
-    const bookmarkedPostIds = new Set(
-      userBookmarks.map((b) => b.post.toString()),
-    );
-
-    // 6. Attach both flags to each post
-    const formattedPosts = validPosts.map((post: any) => ({
-      ...post,
-      isLiked: true, // Known to be true because of the query source
-      isBookmarked: bookmarkedPostIds.has(post._id.toString()),
-    }));
-
-    res.status(200).json({
-      status: "success",
-      results: formattedPosts.length,
-      data: { posts: formattedPosts },
-    });
-  },
-);
-
-export const getBookmarkedPosts = asyncHandler(
-  async (req: Request, res: Response) => {
-    const currentUserId = new mongoose.Types.ObjectId(
-      (req.user as { id: string }).id,
-    );
-
-    const posts = await Bookmark.aggregate([
-      // 1. Find all bookmarks by this user
+    const [result] = await Like.aggregate([
       { $match: { user: currentUserId } },
-      // 2. Sort newest bookmarks first
       { $sort: { createdAt: -1 } },
-      // 3. Limit to 20
-      { $limit: 20 },
-      // 4. Lookup the actual post details
       {
         $lookup: {
           from: "posts",
@@ -218,7 +213,6 @@ export const getBookmarkedPosts = asyncHandler(
         },
       },
       { $unwind: "$post" },
-      // 5. Lookup the author of the post
       {
         $lookup: {
           from: "users",
@@ -228,7 +222,92 @@ export const getBookmarkedPosts = asyncHandler(
         },
       },
       { $unwind: "$author" },
-      // 6. Shape the output
+      {
+        $project: {
+          _id: "$post._id",
+          content: "$post.content",
+          image: "$post.image",
+          likesCount: "$post.likesCount",
+          commentsCount: "$post.commentsCount",
+          createdAt: "$post.createdAt",
+          isLiked: { $literal: true },
+          user: {
+            _id: "$author._id",
+            fullName: "$author.fullName",
+            username: "$author.username",
+            image: "$author.image",
+          },
+        },
+      },
+      {
+        $facet: {
+          posts: [{ $skip: skip }, { $limit: limit }],
+          meta: [{ $count: "total" }],
+        },
+      },
+    ]);
+
+    const validPosts = result?.posts ?? [];
+    const totalPosts = result?.meta?.[0]?.total ?? 0;
+    const postIds = validPosts.map((post: { _id: mongoose.Types.ObjectId }) => post._id);
+
+    const userBookmarks =
+      postIds.length > 0
+        ? await Bookmark.find({
+            user: currentUserId,
+            post: { $in: postIds },
+          })
+            .select("post")
+            .lean()
+        : [];
+
+    const bookmarkedPostIds = new Set(
+      userBookmarks.map((b) => b.post.toString()),
+    );
+
+    const formattedPosts = validPosts.map((post: { _id: mongoose.Types.ObjectId }) => ({
+      ...post,
+      isLiked: true,
+      isBookmarked: bookmarkedPostIds.has(post._id.toString()),
+    }));
+
+    res.status(200).json({
+      status: "success",
+      results: formattedPosts.length,
+      data: { posts: formattedPosts },
+      pagination: buildPagination(page, limit, totalPosts),
+    });
+  },
+);
+
+export const getBookmarkedPosts = asyncHandler(
+  async (req: Request, res: Response) => {
+    const currentUserId = new mongoose.Types.ObjectId(
+      (req.user as { id: string }).id,
+    );
+    const { page, limit, skip } = parsePagination(req.query);
+
+    const [result] = await Bookmark.aggregate([
+      { $match: { user: currentUserId } },
+      { $sort: { createdAt: -1 } },
+      {
+        $lookup: {
+          from: "posts",
+          localField: "post",
+          foreignField: "_id",
+          as: "post",
+        },
+      },
+      { $unwind: "$post" },
+      {
+        $lookup: {
+          from: "users",
+          localField: "post.user",
+          foreignField: "_id",
+          as: "author",
+        },
+      },
+      { $unwind: "$author" },
       {
         $project: {
           _id: "$post._id",
@@ -246,21 +325,31 @@ export const getBookmarkedPosts = asyncHandler(
           },
         },
       },
+      {
+        $facet: {
+          posts: [{ $skip: skip }, { $limit: limit }],
+          meta: [{ $count: "total" }],
+        },
+      },
     ]);
 
-    // 7. Batch query likes for these 20 posts by current user
-    const postIds = posts.map((p) => p._id);
-    const userLikes = await Like.find({
-      user: currentUserId,
-      post: { $in: postIds },
-    })
-      .select("post")
-      .lean();
+    const posts = result?.posts ?? [];
+    const totalPosts = result?.meta?.[0]?.total ?? 0;
+
+    const postIds = posts.map((p: { _id: mongoose.Types.ObjectId }) => p._id);
+    const userLikes =
+      postIds.length > 0
+        ? await Like.find({
+            user: currentUserId,
+            post: { $in: postIds },
+          })
+            .select("post")
+            .lean()
+        : [];
 
     const likedPostIds = new Set(userLikes.map((l) => l.post.toString()));
 
-    // 8. Attach isLiked flag
-    const formattedPosts = posts.map((post) => ({
+    const formattedPosts = posts.map((post: { _id: mongoose.Types.ObjectId }) => ({
       ...post,
       isLiked: likedPostIds.has(post._id.toString()),
     }));
@@ -269,22 +358,20 @@ export const getBookmarkedPosts = asyncHandler(
       status: "success",
       results: formattedPosts.length,
       data: { posts: formattedPosts },
+      pagination: buildPagination(page, limit, totalPosts),
     });
   },
 );
 
 export const getCommentedPosts = asyncHandler(
   async (req: Request, res: Response) => {
-    const currentUserId = new mongoose.Types.ObjectId(
-      (req.user as { id: string }).id,
-    );
+    const currentUserIdStr = (req.user as { id: string }).id;
+    const currentUserId = new mongoose.Types.ObjectId(currentUserIdStr);
+    const { page, limit, skip } = parsePagination(req.query);
 
-    const posts = await Comment.aggregate([
-      // 1. Find all comments by this user
+    const [result] = await Comment.aggregate([
       { $match: { user: currentUserId } },
-      // 2. Sort newest comments first
       { $sort: { createdAt: -1 } },
-      // 3. Group by post ID to deduplicate if user commented multiple times on one post
       {
         $group: {
           _id: "$post",
@@ -292,8 +379,6 @@ export const getCommentedPosts = asyncHandler(
         },
       },
       { $sort: { lastCommentedAt: -1 } },
-      { $limit: 20 },
-      // 4. Lookup the actual post details
       {
         $lookup: {
           from: "posts",
@@ -303,7 +388,6 @@ export const getCommentedPosts = asyncHandler(
         },
       },
       { $unwind: "$post" },
-      // 5. Lookup the author of the post
       {
         $lookup: {
           from: "users",
@@ -313,7 +397,6 @@ export const getCommentedPosts = asyncHandler(
         },
       },
       { $unwind: "$author" },
-      // 6. Shape the output to match your standard Post object
       {
         $project: {
           _id: "$post._id",
@@ -330,21 +413,30 @@ export const getCommentedPosts = asyncHandler(
           },
         },
       },
+      {
+        $facet: {
+          posts: [{ $skip: skip }, { $limit: limit }],
+          meta: [{ $count: "total" }],
+        },
+      },
     ]);
+
+    const posts = result?.posts ?? [];
+    const totalPosts = result?.meta?.[0]?.total ?? 0;
+    const formattedPosts = await attachUserPostFlags(posts, currentUserIdStr);
 
     res.status(200).json({
       status: "success",
-      results: posts.length,
-      data: { posts },
+      results: formattedPosts.length,
+      data: { posts: formattedPosts },
+      pagination: buildPagination(page, limit, totalPosts),
     });
   },
 );
 
 export const getAllPosts = asyncHandler(
-  async (req: Request, res: Response, next: NextFunction) => {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+  async (req: Request, res: Response, _next: NextFunction) => {
+    const { page, limit, skip } = parsePagination(req.query);
 
     const [posts, totalPosts] = await Promise.all([
       Post.find()
@@ -359,9 +451,7 @@ export const getAllPosts = asyncHandler(
       status: "success",
       data: { posts },
       pagination: {
-        page,
-        limit,
-        totalPages: Math.ceil(totalPosts / limit),
+        ...buildPagination(page, limit, totalPosts),
         totalPosts,
       },
     });
@@ -423,6 +513,8 @@ export const deletePost = asyncHandler(
       return next(AppError.createError(404, "Post not found", "fail"));
     }
 
+    invalidateExploreCache();
+
     res.status(200).json({
       status: "success",
       data: { post },
@@ -433,24 +525,32 @@ export const deletePost = asyncHandler(
 export const getFollowingFeed = asyncHandler(
   async (req: Request, res: Response) => {
     const currentUserId = (req.user as { id: string }).id;
+    const { page, limit, skip } = parsePagination(req.query);
 
     // 1. Get the list of IDs the current user follows
     const followingList = await Follow.find({
       follower: currentUserId,
     }).distinct("following");
 
-    // 2. Fetch posts authored by anyone in that list
-    const posts = await Post.find({
-      user: { $in: followingList },
-    })
-      .sort({ createdAt: -1 })
-      .limit(20)
-      .populate("user", "fullName username image");
+    // 2. Fetch paginated posts authored by anyone in that list
+    const filter = { user: { $in: followingList } };
+    const [posts, totalPosts] = await Promise.all([
+      Post.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate("user", "fullName username image")
+        .lean(),
+      Post.countDocuments(filter),
+    ]);
+
+    const formattedPosts = await attachUserPostFlags(posts, currentUserId);
 
     res.status(200).json({
       status: "success",
-      results: posts.length,
-      data: { posts },
+      results: formattedPosts.length,
+      data: { posts: formattedPosts },
+      pagination: buildPagination(page, limit, totalPosts),
     });
   },
 );
@@ -495,53 +595,38 @@ export const getTrendingHashtags = asyncHandler(
 
 /**
  * GET /api/posts/explore
- * Caches the first page of the public explore feed for 60 seconds
+ * Caches each page of the public explore feed for 60 seconds
  */
 export const getExploreFeed = asyncHandler(
   async (req: Request, res: Response) => {
-    const posts = await getOrSetCache(
-      "feed:explore",
+    const { page, limit, skip } = parsePagination(req.query);
+    const cacheKey = `feed:explore:${page}:${limit}`;
+
+    const { posts, totalPosts } = await getOrSetCache(
+      cacheKey,
       async () => {
-        return Post.find()
-          .sort({ createdAt: -1 })
-          .limit(20)
-          .populate("user", "fullName username image")
-          .lean();
+        const [items, total] = await Promise.all([
+          Post.find()
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .populate("user", "fullName username image")
+            .lean(),
+          Post.countDocuments(),
+        ]);
+        return { posts: items, totalPosts: total };
       },
       60,
     ); // 60 seconds TTL
 
-    let likedPostIds = new Set<string>();
-    let bookmarkedPostIds = new Set<string>();
-    if (req.user) {
-      const currentUser = req.user as UserPayload;
-      const postIds = posts.map((p) => p._id);
-
-      const userLikes = await Like.find({
-        user: currentUser.id,
-        post: { $in: postIds },
-      }).select("post");
-
-      const userBookmarks = await Bookmark.find({
-        user: currentUser.id,
-        post: { $in: postIds },
-      }).select("post");
-
-      likedPostIds = new Set(userLikes.map((l) => l.post.toString()));
-      bookmarkedPostIds = new Set(userBookmarks.map((b) => b.post.toString()));
-    }
-
-    // Attach isLiked to each post object
-    const formattedPosts = posts.map((post) => ({
-      ...post,
-      isLiked: likedPostIds.has(post._id.toString()),
-      isBookmarked: bookmarkedPostIds.has(post._id.toString()),
-    }));
+    const currentUserId = req.user ? (req.user as UserPayload).id : undefined;
+    const formattedPosts = await attachUserPostFlags(posts, currentUserId);
 
     res.status(200).json({
       status: "success",
-      results: posts.length,
+      results: formattedPosts.length,
       data: { formattedPosts },
+      pagination: buildPagination(page, limit, totalPosts),
     });
   },
 );

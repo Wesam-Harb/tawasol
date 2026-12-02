@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Check,
@@ -12,9 +12,12 @@ import {
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { PostCard } from "../components/PostCard";
+import { InfiniteListFooter } from "../components/InfiniteListFooter";
 import { useAuthUser } from "../hooks/useAuth";
 import { useUserPosts } from "../hooks/useUserPosts";
 import { useLikedPosts, useCommentedPosts } from "../hooks/useUserInteractions";
+import { useInfiniteScrollTrigger } from "../hooks/useInfiniteScrollTrigger";
+import { flattenUniqueById } from "../lib/pagination";
 export const ProfilePage: React.FC = () => {
   const { currentUser, setIsEditProfileModalOpen } = useApp();
   const navigate = useNavigate();
@@ -34,23 +37,32 @@ export const ProfilePage: React.FC = () => {
     { id: "likes", label: "Likes" },
   ];
 
-  // Filter posts for profile
-  const profilePosts = useUserPosts().data || [];
-  const likedPosts = useLikedPosts().data || [];
-  const commentedPosts = useCommentedPosts().data || [];
+  // Paginated feeds per profile tab
+  const userPostsQuery = useUserPosts();
+  const likedPostsQuery = useLikedPosts();
+  const commentedPostsQuery = useCommentedPosts();
 
-  const getActiveTabPosts = () => {
-    switch (activeTab) {
-      case "posts":
-        return profilePosts;
-      case "comments":
-        return commentedPosts;
-      case "likes":
-        return likedPosts;
-      default:
-        return [];
-    }
-  };
+  const activeQuery =
+    activeTab === "posts"
+      ? userPostsQuery
+      : activeTab === "comments"
+        ? commentedPostsQuery
+        : likedPostsQuery;
+
+  const activePosts = useMemo(
+    () =>
+      flattenUniqueById(
+        (activeQuery.data?.pages ?? []).map((page) => page.posts),
+      ),
+    [activeQuery.data],
+  );
+
+  const { triggerIndex, setTriggerElement } = useInfiniteScrollTrigger({
+    hasNextPage: activeQuery.hasNextPage,
+    isFetchingNextPage: activeQuery.isFetchingNextPage,
+    fetchNextPage: activeQuery.fetchNextPage,
+    itemCount: activePosts.length,
+  });
 
   const handleShareProfile = () => {
     navigator.clipboard.writeText(`https://pulse.social/${currentUser.handle}`);
@@ -239,10 +251,23 @@ export const ProfilePage: React.FC = () => {
 
       {/* Feed Container */}
       <div className="flex flex-col">
-        {getActiveTabPosts().length > 0 ? (
-          getActiveTabPosts().map((post) => (
-            <PostCard key={post._id} post={post} />
-          ))
+        {activePosts.length > 0 ? (
+          <>
+            {activePosts.map((post, index) => (
+              <div
+                key={post._id}
+                ref={index === triggerIndex ? setTriggerElement : undefined}
+              >
+                <PostCard post={post} />
+              </div>
+            ))}
+            <InfiniteListFooter
+              isFetchingNextPage={activeQuery.isFetchingNextPage}
+              hasNextPage={activeQuery.hasNextPage}
+              itemCount={activePosts.length}
+              loadingLabel="Loading more posts..."
+            />
+          </>
         ) : (
           <div className="py-space-xl flex flex-col items-center justify-center text-center px-space-md text-on-surface-variant">
             <Inbox className="w-9 h-9 text-outline mb-2" />

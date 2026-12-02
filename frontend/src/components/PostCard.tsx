@@ -42,6 +42,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editFileInputRef = useRef<HTMLInputElement | null>(null);
+  const menuContainerRef = useRef<HTMLDivElement | null>(null);
 
   const { mutate: toggleLike, isPending: likePending } = useLikePost();
   const { mutate: toggleBookmark, isPending: bookmarkPending } =
@@ -78,6 +79,32 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
       if (editPreviewUrl) URL.revokeObjectURL(editPreviewUrl);
     };
   }, [editPreviewUrl]);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMenuOpen]);
 
   const showToast = (msg: string) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -221,7 +248,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
           </span>
         </Link>
 
-        <div className="relative shrink-0">
+        <div ref={menuContainerRef} className="relative shrink-0">
           {user?._id === post.user?._id && (
             <button
               type="button"
@@ -229,12 +256,14 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
                 e.stopPropagation();
                 setIsMenuOpen((prev) => !prev);
               }}
+              aria-haspopup="menu"
+              aria-expanded={isMenuOpen}
               className={`p-1.5 rounded-full transition-all cursor-pointer ${
                 isMenuOpen
                   ? "bg-surface-container-high text-on-surface opacity-100"
                   : isOwnPost
-                    ? "text-outline hover:text-on-surface hover:bg-surface-container opacity-80 sm:opacity-60 sm:group-hover/card:opacity-100"
-                    : "text-outline hover:text-on-surface hover:bg-surface-container opacity-60 sm:opacity-0 sm:group-hover/card:opacity-100"
+                    ? "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 opacity-80 sm:opacity-70 sm:group-hover/card:opacity-100"
+                    : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 opacity-60 sm:opacity-0 sm:group-hover/card:opacity-100"
               }`}
               title="Post options"
               aria-label="Post options"
@@ -245,27 +274,32 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
 
           {isMenuOpen && (
             <div
+              role="menu"
+              aria-label="Post options"
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 mt-1 w-44 rounded-xl bg-surface-container-highest/95 backdrop-blur-xl border border-outline-variant/30 shadow-2xl py-1.5 z-40 animate-fadeIn"
+              className="absolute right-0 mt-1.5 w-44 rounded-xl bg-surface-bright border border-outline-variant shadow-lg p-1.5 z-40 animate-fadeIn"
             >
               {isOwnPost ? (
                 <>
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={startEditingPost}
-                    className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-on-surface hover:bg-surface-container-high flex items-center gap-2.5 transition-colors cursor-pointer"
+                    className="w-full px-3 py-2 rounded-lg text-left text-[13px] font-medium text-on-surface hover:bg-surface-container-high/50 flex items-center gap-2.5 transition-colors cursor-pointer"
                   >
-                    <Pencil className="w-3.5 h-3.5 text-primary" />
+                    <Pencil className="w-3.5 h-3.5 text-tertiary" />
                     <span>Edit post</span>
                   </button>
+                  <div className="my-1 border-t border-outline-variant/60" />
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       setIsMenuOpen(false);
                       setIsEditing(false);
                       setIsConfirmingDelete(true);
                     }}
-                    className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-rose-400 hover:bg-rose-500/10 flex items-center gap-2.5 transition-colors cursor-pointer"
+                    className="w-full px-3 py-2 rounded-lg text-left text-[13px] font-medium text-error hover:bg-error/10 flex items-center gap-2.5 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete post</span>
@@ -274,6 +308,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
               ) : (
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     setIsMenuOpen(false);
                     navigator.clipboard
@@ -281,9 +316,9 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
                       .then(() => showToast("Post text copied"))
                       .catch(() => showToast("Could not copy post"));
                   }}
-                  className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-on-surface hover:bg-surface-container-high flex items-center gap-2.5 transition-colors cursor-pointer"
+                  className="w-full px-3 py-2 rounded-lg text-left text-[13px] font-medium text-on-surface hover:bg-surface-container-high/50 flex items-center gap-2.5 transition-colors cursor-pointer"
                 >
-                  <Copy className="w-3.5 h-3.5 text-primary" />
+                  <Copy className="w-3.5 h-3.5 text-tertiary" />
                   <span>Copy post</span>
                 </button>
               )}
@@ -294,8 +329,8 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
 
       {/* Delete Confirmation */}
       {isConfirmingDelete && (
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-[13px]">
-          <span className="text-on-surface font-medium">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-error/30 bg-error-container/50 px-3.5 py-2.5 text-[13px]">
+          <span className="text-on-error-container font-medium">
             Delete this post permanently?
           </span>
           <div className="flex items-center gap-2 shrink-0">
@@ -303,7 +338,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
               type="button"
               onClick={() => setIsConfirmingDelete(false)}
               disabled={deletePending}
-              className="px-2.5 py-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer"
+              className="px-2.5 py-1 rounded-lg font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -311,7 +346,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
               type="button"
               onClick={handleConfirmDelete}
               disabled={deletePending}
-              className="px-3 py-1 rounded-lg bg-rose-500 text-white font-semibold hover:bg-rose-600 disabled:opacity-50 transition-colors cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-[#DC2626] text-white font-semibold hover:bg-[#B91C1C] disabled:opacity-50 transition-colors cursor-pointer"
             >
               {deletePending ? "Deleting..." : "Delete"}
             </button>
@@ -466,7 +501,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
       </div>
 
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-surface-container-highest border border-outline-variant/40 px-4 py-2.5 text-[13px] font-medium text-on-surface shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-surface-bright border border-outline-variant px-4 py-2.5 text-[13px] font-medium text-on-surface shadow-lg">
           {toastMessage}
         </div>
       )}

@@ -1,13 +1,33 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Search, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { PostCard } from "../components/PostCard";
+import { InfiniteListFooter } from "../components/InfiniteListFooter";
 import { useExplorePosts } from "../hooks/useExplorePosts";
+import { useInfiniteScrollTrigger } from "../hooks/useInfiniteScrollTrigger";
+import { flattenUniqueById } from "../lib/pagination";
 
 export const ExplorePage: React.FC = () => {
   const { searchQuery, setSearchQuery } = useApp();
 
-  const matchedPosts = useExplorePosts().data || [];
+  const {
+    data: exploreData,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useExplorePosts();
+
+  const matchedPosts = useMemo(
+    () => flattenUniqueById((exploreData?.pages ?? []).map((page) => page.posts)),
+    [exploreData],
+  );
+
+  const { triggerIndex, setTriggerElement } = useInfiniteScrollTrigger({
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    itemCount: matchedPosts.length,
+  });
   return (
     <div className="w-full max-w-160 min-h-screen border-r border-outline-variant/30 pb-20 lg:pb-0 bg-background">
       {/* Search Header */}
@@ -37,11 +57,22 @@ export const ExplorePage: React.FC = () => {
         <div className="px-space-md py-space-sm text-[13px] font-semibold text-outline">
           {searchQuery ? `Matching results for "${searchQuery}"` : ""}
         </div>
-        <div className={"space-y-4"}>
-          {matchedPosts.map((post) => (
-            <PostCard key={post._id} post={post} />
+        <div className="space-y-4">
+          {matchedPosts.map((post, index) => (
+            <div
+              key={post._id}
+              ref={index === triggerIndex ? setTriggerElement : undefined}
+            >
+              <PostCard post={post} />
+            </div>
           ))}
         </div>
+        <InfiniteListFooter
+          isFetchingNextPage={isFetchingNextPage}
+          hasNextPage={hasNextPage}
+          itemCount={matchedPosts.length}
+          loadingLabel="Loading more posts..."
+        />
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   Check,
   X,
 } from "lucide-react";
+import { InfiniteListFooter } from "../components/InfiniteListFooter";
 import { useGetPostById } from "../hooks/useGetPostByid";
 import { useAuthUser } from "../hooks/useAuth";
 import {
@@ -26,6 +27,8 @@ import {
 } from "../hooks/useUserInteractions";
 
 import { useGetPostComments } from "../hooks/useGetPostComments";
+import { useInfiniteScrollTrigger } from "../hooks/useInfiniteScrollTrigger";
+import { flattenUniqueById } from "../lib/pagination";
 
 export const PostDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -39,7 +42,34 @@ export const PostDetailsPage: React.FC = () => {
   const { mutate: updateComment } = useUpdateComment();
   const { mutate: deleteComment } = useDeleteComment();
 
-  const comments = useGetPostComments(id ?? "").data?.data.comments;
+  const {
+    data: commentsData,
+    isLoading: isCommentsLoading,
+    hasNextPage: hasMoreComments,
+    isFetchingNextPage: isFetchingMoreComments,
+    fetchNextPage: fetchMoreComments,
+  } = useGetPostComments(id ?? "");
+
+  const comments = useMemo(
+    () =>
+      flattenUniqueById(
+        (commentsData?.pages ?? []).map((page) => page.comments),
+      ),
+    [commentsData],
+  );
+
+  const totalCommentsCount =
+    commentsData?.pages?.[0]?.pagination.total ?? comments.length;
+
+  const {
+    triggerIndex: commentTriggerIndex,
+    setTriggerElement: setCommentTriggerElement,
+  } = useInfiniteScrollTrigger({
+    hasNextPage: hasMoreComments,
+    isFetchingNextPage: isFetchingMoreComments,
+    fetchNextPage: fetchMoreComments,
+    itemCount: comments.length,
+  });
   const [commentText, setCommentText] = useState("");
   const [openMenuReplyId, setOpenMenuReplyId] = useState<string | null>(null);
   const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
@@ -84,6 +114,30 @@ export const PostDetailsPage: React.FC = () => {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!openMenuReplyId) return;
+
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest("[data-comment-menu]")) {
+        setOpenMenuReplyId(null);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenMenuReplyId(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenuReplyId]);
 
   const handleBookmarkClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -247,8 +301,8 @@ export const PostDetailsPage: React.FC = () => {
     <div className="w-full max-w-160 min-h-screen border-r border-outline-variant/30 pb-28 lg:pb-12 bg-background relative selection:bg-primary-container selection:text-on-primary-fixed">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-16 right-6 z-50 px-4 py-2 rounded-xl bg-surface-container-highest/95 backdrop-blur-md text-on-surface border border-primary/30 shadow-2xl flex items-center gap-2 text-[13px] font-bold animate-fadeIn">
-          <CheckCircle2 className="w-4 h-4 text-primary" />
+        <div className="fixed top-16 right-6 z-50 px-4 py-2 rounded-xl bg-surface-bright text-on-surface border border-outline-variant shadow-lg flex items-center gap-2 text-[13px] font-semibold animate-fadeIn">
+          <CheckCircle2 className="w-4 h-4 text-tertiary" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -471,15 +525,15 @@ export const PostDetailsPage: React.FC = () => {
               Comments & Discussion
             </h2>
           </div>
-          {comments && comments.length > 0 && (
+          {totalCommentsCount > 0 && (
             <span className="text-[13px] text-on-surface-variant">
-              {comments.length} comment
-              {comments.length > 1 ? "s" : ""}
+              {totalCommentsCount} comment
+              {totalCommentsCount > 1 ? "s" : ""}
             </span>
           )}
         </div>
         <div className="flex flex-col">
-          {comments?.length === 0 ? (
+          {!isCommentsLoading && comments.length === 0 ? (
             <div className="p-space-xl text-center flex flex-col items-center justify-center text-outline">
               <MessageCircle className="w-10 h-10 mb-2 opacity-40 text-primary" />
               <h3 className="text-[15px] font-bold text-on-surface">
@@ -491,18 +545,24 @@ export const PostDetailsPage: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-outline-variant/10">
-              {comments?.map((comment, index) => {
-                const isLast = index === comments.length - 1;
-                const isOwnComment = comment.user._id === user?._id;
-                const isConfirmingDelete = confirmDeleteReplyId === comment._id;
-                const isMenuOpen = openMenuReplyId === comment._id;
-                const isEditing = editingReplyId === comment._id;
-                return (
-                  <div
-                    key={comment._id}
-                    className="p-space-md sm:p-space-lg hover:bg-surface-container-low/40 transition-colors flex gap-space-sm sm:gap-space-md group relative"
-                  >
+            <>
+              <div className="divide-y divide-outline-variant/10">
+                {comments.map((comment, index) => {
+                  const isLast = index === comments.length - 1;
+                  const isOwnComment = comment.user._id === user?._id;
+                  const isConfirmingDelete = confirmDeleteReplyId === comment._id;
+                  const isMenuOpen = openMenuReplyId === comment._id;
+                  const isEditing = editingReplyId === comment._id;
+                  return (
+                    <div
+                      key={comment._id}
+                      ref={
+                        index === commentTriggerIndex
+                          ? setCommentTriggerElement
+                          : undefined
+                      }
+                      className="p-space-md sm:p-space-lg hover:bg-surface-container-low/40 transition-colors flex gap-space-sm sm:gap-space-md group relative"
+                    >
                     {/* Avatar with optional thread guide line */}
                     <div className="flex flex-col items-center shrink-0">
                       <img
@@ -538,7 +598,7 @@ export const PostDetailsPage: React.FC = () => {
                         </div>
 
                         {/* Comment Options Menu */}
-                        <div className="relative shrink-0">
+                        <div data-comment-menu className="relative shrink-0">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -547,12 +607,14 @@ export const PostDetailsPage: React.FC = () => {
                                 isMenuOpen ? null : comment._id,
                               );
                             }}
+                            aria-haspopup="menu"
+                            aria-expanded={isMenuOpen}
                             className={`p-1.5 rounded-full transition-all cursor-pointer ${
                               isMenuOpen
                                 ? "bg-surface-container-high text-on-surface opacity-100"
                                 : isOwnComment
-                                  ? "text-outline hover:text-on-surface hover:bg-surface-container opacity-80 sm:opacity-60 sm:group-hover:opacity-100"
-                                  : "text-outline hover:text-on-surface hover:bg-surface-container opacity-60 sm:opacity-0 sm:group-hover:opacity-100"
+                                  ? "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 opacity-80 sm:opacity-70 sm:group-hover:opacity-100"
+                                  : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 opacity-60 sm:opacity-0 sm:group-hover:opacity-100"
                             }`}
                             title="Comment options"
                             aria-label="Comment options"
@@ -562,32 +624,37 @@ export const PostDetailsPage: React.FC = () => {
 
                           {isMenuOpen && (
                             <div
+                              role="menu"
+                              aria-label="Comment options"
                               onClick={(e) => e.stopPropagation()}
-                              className="absolute right-0 mt-1 w-44 rounded-xl bg-surface-container-highest/95 backdrop-blur-xl border border-outline-variant/30 shadow-2xl py-1.5 z-40 animate-fadeIn"
+                              className="absolute right-0 mt-1.5 w-44 rounded-xl bg-surface-bright border border-outline-variant shadow-lg p-1.5 z-40 animate-fadeIn"
                             >
                               {isOwnComment ? (
                                 <>
                                   <button
                                     type="button"
+                                    role="menuitem"
                                     onClick={() =>
                                       startEditingComment(
                                         comment._id,
                                         comment.content,
                                       )
                                     }
-                                    className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-on-surface hover:bg-surface-container-high flex items-center gap-2.5 transition-colors cursor-pointer"
+                                    className="w-full px-3 py-2 rounded-lg text-left text-[13px] font-medium text-on-surface hover:bg-surface-container-high/50 flex items-center gap-2.5 transition-colors cursor-pointer"
                                   >
-                                    <Pencil className="w-3.5 h-3.5 text-primary" />
+                                    <Pencil className="w-3.5 h-3.5 text-tertiary" />
                                     <span>Edit comment</span>
                                   </button>
+                                  <div className="my-1 border-t border-outline-variant/60" />
                                   <button
                                     type="button"
+                                    role="menuitem"
                                     onClick={() => {
                                       setOpenMenuReplyId(null);
                                       setEditingReplyId(null);
                                       setConfirmDeleteReplyId(comment._id);
                                     }}
-                                    className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-rose-400 hover:bg-rose-500/10 flex items-center gap-2.5 transition-colors cursor-pointer"
+                                    className="w-full px-3 py-2 rounded-lg text-left text-[13px] font-medium text-error hover:bg-error/10 flex items-center gap-2.5 transition-colors cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                     <span>Delete comment</span>
@@ -596,6 +663,7 @@ export const PostDetailsPage: React.FC = () => {
                               ) : (
                                 <button
                                   type="button"
+                                  role="menuitem"
                                   onClick={() => {
                                     setOpenMenuReplyId(null);
                                     navigator.clipboard
@@ -607,9 +675,9 @@ export const PostDetailsPage: React.FC = () => {
                                         showToast("Could not copy comment"),
                                       );
                                   }}
-                                  className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-on-surface hover:bg-surface-container-high flex items-center gap-2.5 transition-colors cursor-pointer"
+                                  className="w-full px-3 py-2 rounded-lg text-left text-[13px] font-medium text-on-surface hover:bg-surface-container-high/50 flex items-center gap-2.5 transition-colors cursor-pointer"
                                 >
-                                  <Copy className="w-3.5 h-3.5 text-primary" />
+                                  <Copy className="w-3.5 h-3.5 text-tertiary" />
                                   <span>Copy comment</span>
                                 </button>
                               )}
@@ -680,22 +748,22 @@ export const PostDetailsPage: React.FC = () => {
 
                       {/* Inline Delete Confirmation */}
                       {isConfirmingDelete && (
-                        <div className="mt-2 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3 flex-wrap animate-fadeIn">
-                          <span className="text-[12px] font-semibold text-rose-300">
+                        <div className="mt-2 p-2.5 rounded-xl bg-error-container/50 border border-error/30 flex items-center justify-between gap-3 flex-wrap animate-fadeIn">
+                          <span className="text-[12px] font-semibold text-on-error-container">
                             Delete this comment permanently?
                           </span>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteReplyId(null)}
-                              className="px-3 py-1 rounded-full text-[12px] font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+                              className="px-3 py-1 rounded-lg text-[12px] font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 transition-colors cursor-pointer"
                             >
                               Cancel
                             </button>
                             <button
                               type="button"
                               onClick={() => handleConfirmDelete(comment._id)}
-                              className="px-3.5 py-1 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-[12px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                              className="px-3.5 py-1 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[12px] font-semibold transition-colors flex items-center gap-1 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Delete</span>
@@ -778,7 +846,14 @@ export const PostDetailsPage: React.FC = () => {
                   </div>
                 );
               })}
-            </div>
+              </div>
+              <InfiniteListFooter
+                isFetchingNextPage={isFetchingMoreComments}
+                hasNextPage={hasMoreComments}
+                itemCount={comments.length}
+                loadingLabel="Loading more comments..."
+              />
+            </>
           )}
         </div>
       </section>

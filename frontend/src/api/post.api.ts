@@ -1,6 +1,27 @@
 // src/api/post.api.ts
-import type { Post } from "../types";
+import type { PaginationMeta, Post } from "../types";
 import { apiClient } from "./apiClient";
+
+export const POSTS_PAGE_SIZE = 15;
+
+export interface PaginatedPostsResponse {
+  posts: Post[];
+  pagination: PaginationMeta;
+}
+
+const normalizePagination = (
+  pagination: PaginationMeta | undefined,
+  page: number,
+  limit: number,
+  itemCount: number,
+): PaginationMeta =>
+  pagination ?? {
+    page,
+    limit,
+    total: itemCount,
+    totalPages: itemCount < limit ? page : page + 1,
+    hasMore: itemCount === limit,
+  };
 
 export interface TrendItem {
   tag: string;
@@ -29,61 +50,137 @@ export const getTrendingHashtags = async (): Promise<TrendItem[]> => {
   return response.data.trends;
 };
 
-export function getHomePosts(page: number = 1) {
-  return apiClient<{ data: { posts: Post[] } }>("/post/home", {
+export const getHomePosts = async (
+  page: number = 1,
+  limit: number = POSTS_PAGE_SIZE,
+): Promise<PaginatedPostsResponse> => {
+  const response = await apiClient<{
+    data: { posts: Post[] };
+    pagination?: PaginationMeta;
+  }>("/post/home", {
     method: "GET",
-    params: { page },
+    params: { page, limit },
   });
-}
-
-export const getUserCommentedPosts = async (): Promise<Post[]> => {
-  const response = await apiClient<{ data: { posts: Post[] } }>(
-    `/post/commented`,
-    {
-      method: "GET",
-    },
-  );
-  return response.data.posts;
+  return {
+    posts: response.data.posts,
+    pagination: normalizePagination(
+      response.pagination,
+      page,
+      limit,
+      response.data.posts.length,
+    ),
+  };
 };
 
-export const getUserLikedPosts = async (): Promise<Post[]> => {
-  const response = await apiClient<{ data: { posts: Post[] } }>(`/post/liked`, {
+export const getUserCommentedPosts = async (
+  page: number = 1,
+  limit: number = POSTS_PAGE_SIZE,
+): Promise<PaginatedPostsResponse> => {
+  const response = await apiClient<{
+    data: { posts: Post[] };
+    pagination?: PaginationMeta;
+  }>(`/post/commented`, {
     method: "GET",
+    params: { page, limit },
   });
-
-  return response.data.posts;
+  return {
+    posts: response.data.posts,
+    pagination: normalizePagination(
+      response.pagination,
+      page,
+      limit,
+      response.data.posts.length,
+    ),
+  };
 };
 
-export const getUserBookmarkedPosts = async (): Promise<Post[]> => {
-  const response = await apiClient<{ data: { posts: Post[] } }>(
-    `/post/bookmarked`,
-    {
-      method: "GET",
-    },
-  );
-  return response.data.posts;
+export const getUserLikedPosts = async (
+  page: number = 1,
+  limit: number = POSTS_PAGE_SIZE,
+): Promise<PaginatedPostsResponse> => {
+  const response = await apiClient<{
+    data: { posts: Post[] };
+    pagination?: PaginationMeta;
+  }>(`/post/liked`, {
+    method: "GET",
+    params: { page, limit },
+  });
+  return {
+    posts: response.data.posts,
+    pagination: normalizePagination(
+      response.pagination,
+      page,
+      limit,
+      response.data.posts.length,
+    ),
+  };
+};
+
+export const getUserBookmarkedPosts = async (
+  page: number = 1,
+  limit: number = POSTS_PAGE_SIZE,
+): Promise<PaginatedPostsResponse> => {
+  const response = await apiClient<{
+    data: { posts: Post[] };
+    pagination?: PaginationMeta;
+  }>(`/post/bookmarked`, {
+    method: "GET",
+    params: { page, limit },
+  });
+  return {
+    posts: response.data.posts,
+    pagination: normalizePagination(
+      response.pagination,
+      page,
+      limit,
+      response.data.posts.length,
+    ),
+  };
 };
 
 export const getUserPosts = async (
   id?: string | undefined,
-): Promise<Post[]> => {
-  const response = await apiClient<{ data: { posts: Post[] } }>(
-    `/post/${id || ""}`,
-    {
-      method: "GET",
-    },
-  );
-  return response.data.posts;
+  page: number = 1,
+  limit: number = POSTS_PAGE_SIZE,
+): Promise<PaginatedPostsResponse> => {
+  const response = await apiClient<{
+    data: { posts: Post[] };
+    pagination?: PaginationMeta;
+  }>(`/post/${id || ""}`, {
+    method: "GET",
+    params: { page, limit },
+  });
+  return {
+    posts: response.data.posts,
+    pagination: normalizePagination(
+      response.pagination,
+      page,
+      limit,
+      response.data.posts.length,
+    ),
+  };
 };
 
-export const getExplorePosts = async (): Promise<Post[]> => {
-  const response = await apiClient<{ data: { formattedPosts: Post[] } }>(
-    `/post/explore`,
-    {
-      method: "GET",
-    },
-  );
-  return response.data.formattedPosts;
+export const getExplorePosts = async (
+  page: number = 1,
+  limit: number = POSTS_PAGE_SIZE,
+): Promise<PaginatedPostsResponse> => {
+  const response = await apiClient<{
+    data: { formattedPosts: Post[] };
+    pagination?: PaginationMeta;
+  }>(`/post/explore`, {
+    method: "GET",
+    params: { page, limit },
+  });
+  return {
+    posts: response.data.formattedPosts,
+    pagination: normalizePagination(
+      response.pagination,
+      page,
+      limit,
+      response.data.formattedPosts.length,
+    ),
+  };
 };
 
 export interface CreatePostPayload {

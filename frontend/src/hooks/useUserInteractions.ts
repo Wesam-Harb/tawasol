@@ -1,6 +1,15 @@
 // src/hooks/useUserInteractions.ts
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getUserCommentedPosts, getUserLikedPosts } from "../api/post.api";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  getUserCommentedPosts,
+  getUserLikedPosts,
+  POSTS_PAGE_SIZE,
+} from "../api/post.api";
+import { getNextPageParam } from "../lib/pagination";
 import {
   toggleLikePost,
   toggleBookmarkPost,
@@ -52,6 +61,13 @@ function updatePostInCache(
   }
 
   if (typeof old === "object" && old !== null) {
+    if ("pages" in old && Array.isArray(old.pages)) {
+      return {
+        ...old,
+        pages: old.pages.map((page) => updatePostInCache(page, updatePostItem)),
+      };
+    }
+
     // 3. { data: ... } wrapper
     if ("data" in old && typeof old.data === "object" && old.data !== null) {
       // 3a. { data: { posts: Post[] } }
@@ -104,17 +120,22 @@ function updatePostInCache(
 }
 
 export function useLikedPosts() {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["posts", "liked"],
-    queryFn: getUserLikedPosts,
+    queryFn: ({ pageParam }) => getUserLikedPosts(pageParam, POSTS_PAGE_SIZE),
+    initialPageParam: 1,
+    getNextPageParam,
     staleTime: 60 * 1000,
   });
 }
 
 export function useCommentedPosts() {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["posts", "commented"],
-    queryFn: getUserCommentedPosts,
+    queryFn: ({ pageParam }) =>
+      getUserCommentedPosts(pageParam, POSTS_PAGE_SIZE),
+    initialPageParam: 1,
+    getNextPageParam,
     staleTime: 60 * 1000,
   });
 }
@@ -291,7 +312,7 @@ export function useUpdateComment() {
       const updateCommentInCache = (
         old: unknown,
         updateFn: (comment: Comment) => Comment,
-      ) => {
+      ): unknown => {
         if (Array.isArray(old)) {
           return old.map((comment) =>
             typeof comment === "object" && comment !== null && "_id" in comment
@@ -301,6 +322,15 @@ export function useUpdateComment() {
         }
 
         if (typeof old === "object" && old !== null) {
+          if ("pages" in old && Array.isArray(old.pages)) {
+            return {
+              ...old,
+              pages: old.pages.map((page) =>
+                updateCommentInCache(page, updateFn),
+              ),
+            };
+          }
+
           if (
             "data" in old &&
             typeof old.data === "object" &&
@@ -386,7 +416,10 @@ export function useDeleteComment() {
         ...queryClient.getQueriesData({ queryKey: ["postComments"] }),
       );
 
-      const deleteCommentFromCache = (old: unknown, commentId: string) => {
+      const deleteCommentFromCache = (
+        old: unknown,
+        commentId: string,
+      ): unknown => {
         if (Array.isArray(old)) {
           const containsComments = old.some(
             (item) =>
@@ -410,6 +443,15 @@ export function useDeleteComment() {
         }
 
         if (typeof old === "object" && old !== null) {
+          if ("pages" in old && Array.isArray(old.pages)) {
+            return {
+              ...old,
+              pages: old.pages.map((page) =>
+                deleteCommentFromCache(page, commentId),
+              ),
+            };
+          }
+
           if (
             "data" in old &&
             typeof old.data === "object" &&

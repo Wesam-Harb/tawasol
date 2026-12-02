@@ -1,5 +1,6 @@
 // src/lib/queryClient.ts
 import { QueryClient } from "@tanstack/react-query";
+import { CustomApiError } from "../api/apiClient";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -10,8 +11,17 @@ export const queryClient = new QueryClient({
       gcTime: 10 * 60 * 1000,
       // Refetch when the user clicks back into the browser window
       refetchOnWindowFocus: true,
-      // Retry failed requests once before showing an error UI
-      retry: 1,
+      // Skip retries on client/rate-limit errors (4xx); retry transient errors once
+      retry: (failureCount, error) => {
+        if (
+          error instanceof CustomApiError &&
+          error.statusCode >= 400 &&
+          error.statusCode < 500
+        ) {
+          return false;
+        }
+        return failureCount < 1;
+      },
     },
   },
 });

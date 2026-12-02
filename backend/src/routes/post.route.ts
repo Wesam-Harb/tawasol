@@ -18,12 +18,14 @@ import { verifyToken } from "../middlewares/verifyToken.js";
 import { upload } from "../middlewares/upload.js";
 import { validateRequest } from "../middlewares/validate.js";
 import { createPostSchema, updatePostSchema } from "../schemas/post.schema.js";
+import { writeLimiter } from "../middlewares/rateLimiter.js";
 
 const router = Router();
 
 router.post(
   "/create",
   verifyToken,
+  writeLimiter,
   upload.single("image"),
   validateRequest(createPostSchema),
   createPost,
@@ -45,10 +47,11 @@ router
   .get(verifyToken, getPostById)
   .put(
     verifyToken,
+    writeLimiter,
     upload.single("image"),
     validateRequest(updatePostSchema),
     editPost,
   )
-  .delete(verifyToken, deletePost);
+  .delete(verifyToken, writeLimiter, deletePost);
 
 export default router;

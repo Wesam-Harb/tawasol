@@ -52,6 +52,15 @@ function updatePostInCache(
   }
 
   if (typeof old === "object" && old !== null) {
+    if ("pages" in old && Array.isArray(old.pages)) {
+      return {
+        ...old,
+        pages: old.pages.map((page) =>
+          updatePostInCache(page, postId, incoming),
+        ),
+      };
+    }
+
     if ("data" in old && typeof old.data === "object" && old.data !== null) {
       if ("posts" in old.data && isPostArray(old.data.posts)) {
         return {

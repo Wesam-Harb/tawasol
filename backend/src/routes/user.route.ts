@@ -10,11 +10,13 @@ import {
   logout,
 } from "../controllers/user.controller.js";
 import { upload } from "../middlewares/upload.js";
+import { authLimiter, writeLimiter } from "../middlewares/rateLimiter.js";
 
 const router = Router();
 
 router.route("/profile").put(
   verifyToken,
+  writeLimiter,
   upload.fields([
     { name: "image", maxCount: 1 },
     { name: "coverImage", maxCount: 1 },
@@ -26,13 +28,14 @@ router.get("/followSuggestions", verifyToken, getWhoToFollow); // New route to g
 
 router.post(
   "/register",
+  authLimiter,
   upload.fields([
     { name: "image", maxCount: 1 },
     { name: "coverImage", maxCount: 1 },
   ]),
   register,
 );
-router.post("/login", upload.none(), login);
+router.post("/login", authLimiter, upload.none(), login);
 router.post("/logout", logout);
 router.route("/:id").get(verifyToken, getUserProfile);
 

@@ -10,6 +10,7 @@ import {
   updateCommentSchema,
 } from "../schemas/comment.schema.js";
 import { validateRequest } from "../middlewares/validate.js";
+import { writeLimiter } from "../middlewares/rateLimiter.js";
 import { Router } from "express";
 
 const router = Router();
@@ -17,13 +18,19 @@ const router = Router();
 router.post(
   "/create",
   verifyToken,
+  writeLimiter,
   validateRequest(createCommentSchema),
   createComment,
 );
 router
   .route("/:id")
   .get(verifyToken, getCommentsByPostId)
-  .delete(verifyToken, deleteComment)
-  .put(verifyToken, validateRequest(updateCommentSchema), editComment);
+  .delete(verifyToken, writeLimiter, deleteComment)
+  .put(
+    verifyToken,
+    writeLimiter,
+    validateRequest(updateCommentSchema),
+    editComment,
+  );
 
 export default router;

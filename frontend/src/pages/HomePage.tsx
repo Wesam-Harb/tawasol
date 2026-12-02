@@ -1,14 +1,16 @@
-import React, { useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Globe, X, Image as ImageIcon, RefreshCw } from "lucide-react";
+import { Globe, X, Image as ImageIcon } from "lucide-react";
 import { PostCard } from "../components/PostCard";
-import { getHomePosts } from "../api/post.api";
+import { InfiniteListFooter } from "../components/InfiniteListFooter";
 import { useAuthUser } from "../hooks/useAuth";
 import { useCreatePost } from "../hooks/useCreatePost";
 import { useWhoToFollow } from "../hooks/useGetWhoToFollow";
 import type { User } from "../types/auth";
 import { useFollowUser } from "../hooks/useFollowUser";
+import { useHomePosts } from "../hooks/useHomePosts";
+import { useInfiniteScrollTrigger } from "../hooks/useInfiniteScrollTrigger";
+import { flattenUniqueById } from "../lib/pagination";
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -16,7 +18,6 @@ export const HomePage: React.FC = () => {
   const [selectedMedia, setSelectedMedia] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const mediaInputRef = useRef<HTMLInputElement>(null);
 
   const user = useAuthUser().data;
@@ -26,9 +27,24 @@ export const HomePage: React.FC = () => {
   const { mutate: handleToggleFollow, isPending: isFollowPending } =
     useFollowUser();
 
-  const { data: posts = [] } = useQuery({
-    queryKey: ["posts", "home"],
-    queryFn: async () => (await getHomePosts()).data.posts,
+  const {
+    data: homePostsData,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useHomePosts();
+
+  const posts = useMemo(
+    () =>
+      flattenUniqueById((homePostsData?.pages ?? []).map((page) => page.posts)),
+    [homePostsData],
+  );
+
+  const { triggerIndex, setTriggerElement } = useInfiniteScrollTrigger({
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    itemCount: posts.length,
   });
 
   const handleCreatePost = (e: React.FormEvent) => {
@@ -233,31 +249,24 @@ export const HomePage: React.FC = () => {
         </section>
       ) : (
         <div className="flex flex-col">
-          {posts.map((post) => (
-            <PostCard key={post._id} post={post} />
+          {posts.map((post, index) => (
+            <div
+              key={post._id}
+              ref={index === triggerIndex ? setTriggerElement : undefined}
+            >
+              <PostCard post={post} />
+            </div>
           ))}
         </div>
       )}
 
-      {/* Infinite Scroll / Loading State */}
-      <div className="p-space-lg flex flex-col items-center justify-center text-outline gap-2">
-        <button
-          onClick={() => {
-            setIsLoadingMore(true);
-            setTimeout(() => setIsLoadingMore(false), 800);
-          }}
-          className="flex items-center gap-2 hover:text-primary transition-colors cursor-pointer"
-        >
-          <RefreshCw
-            className={`w-4 h-4 text-primary-container ${
-              isLoadingMore ? "animate-spin" : ""
-            }`}
-          />
-          <span className="text-[12px] font-semibold">
-            {isLoadingMore ? "Loading..." : "Load more posts"}
-          </span>
-        </button>
-      </div>
+      {/* Pagination Status */}
+      <InfiniteListFooter
+        isFetchingNextPage={isFetchingNextPage}
+        hasNextPage={hasNextPage}
+        itemCount={posts.length}
+        loadingLabel="Loading more posts..."
+      />
     </div>
   );
 };

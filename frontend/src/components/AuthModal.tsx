@@ -156,7 +156,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           if (onClose) onClose();
           navigate("/home");
         }, 700);
-      } catch (err) {
+      } catch {
         setIsLoading(false);
       }
     } else {
@@ -196,7 +196,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           if (onClose) onClose();
           navigate("/home");
         }, 700);
-      } catch (err) {
+      } catch {
         setIsLoading(false);
       }
     }
@@ -224,35 +224,33 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           : "fixed inset-0 z-50 flex items-center justify-center p-space-sm sm:p-space-md bg-black/70 backdrop-blur-md transition-opacity duration-300"
       }
     >
-      {/* Dynamic Atmospheric Glow Orbs */}
-      <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary-container/15 blur-3xl pointer-events-none transform -rotate-12" />
-      <div className="absolute -bottom-40 -right-24 w-[28rem] h-[28rem] rounded-full bg-secondary-container/20 blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[38rem] h-[38rem] rounded-full bg-surface-container-lowest/80 blur-2xl pointer-events-none" />
+      {/* Subtle Background Accent */}
+      <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-40 -right-24 w-[28rem] h-[28rem] rounded-full bg-secondary/10 blur-3xl pointer-events-none" />
 
-      {/* Main Authentication Glass Card */}
-      <div className="relative w-full max-w-[500px] rounded-2xl bg-surface-container-lowest/90 backdrop-blur-2xl border border-outline-variant/30 shadow-2xl p-space-md sm:p-space-xl flex flex-col my-margin transition-all duration-300 max-h-[95vh] overflow-y-auto no-scrollbar z-10">
-        {/* Decorative top rim illumination accent */}
-        <div className="absolute top-0 left-8 right-8 h-[2px] bg-gradient-to-r from-transparent via-primary-container to-transparent opacity-80" />
-
+      {/* Main Authentication Card */}
+      <div className="relative w-full max-w-[500px] rounded-2xl bg-surface border border-outline-variant shadow-lg p-space-md sm:p-space-xl flex flex-col my-margin transition-all duration-300 max-h-[95vh] overflow-y-auto no-scrollbar z-10">
         {/* Top Action Controls: Theme Switcher & Close / Public Explore Link */}
         <div className="absolute top-4 right-4 flex items-center space-x-2">
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             title={`Switch to ${theme === "dark" ? "Light" : "Dark"} mode`}
           >
             {theme === "dark" ? (
-              <Sun className="w-4 h-4 text-amber-300" />
+              <Sun className="w-4 h-4 text-tertiary" />
             ) : (
-              <Moon className="w-4 h-4 text-sky-400" />
+              <Moon className="w-4 h-4 text-tertiary" />
             )}
           </button>
 
           <button
             type="button"
             onClick={handleClose}
-            className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+            aria-label={isPage ? "Explore Tawasol without signing in" : "Close"}
+            className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             title={isPage ? "Explore Tawasol without signing in" : "Close"}
           >
             <X className="w-4 h-4" />
@@ -295,13 +293,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Mode Switcher Tabs */}
-        <div className="p-1 rounded-full bg-surface-container-high/80 grid grid-cols-2 gap-1 mb-space-lg shadow-inner">
+        <div className="p-1 rounded-xl bg-surface-container border border-outline-variant/60 grid grid-cols-2 gap-1 mb-space-lg">
           <button
             type="button"
             onClick={() => setMode("login")}
-            className={`py-2 rounded-full text-[14px] font-semibold transition-all duration-200 text-center flex items-center justify-center space-x-1.5 cursor-pointer ${
+            className={`py-2 rounded-lg text-[14px] font-semibold transition-all duration-200 text-center flex items-center justify-center space-x-1.5 cursor-pointer ${
               mode === "login"
-                ? "text-on-primary bg-primary-container shadow-md shadow-primary-container/25 font-bold"
+                ? "text-on-primary bg-primary shadow-sm font-bold"
                 : "text-on-surface-variant hover:text-on-surface"
             }`}
           >
@@ -311,9 +309,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <button
             type="button"
             onClick={() => setMode("register")}
-            className={`py-2 rounded-full text-[14px] font-semibold transition-all duration-200 text-center flex items-center justify-center space-x-1.5 cursor-pointer ${
+            className={`py-2 rounded-lg text-[14px] font-semibold transition-all duration-200 text-center flex items-center justify-center space-x-1.5 cursor-pointer ${
               mode === "register"
-                ? "text-on-primary bg-primary-container shadow-md shadow-primary-container/25 font-bold"
+                ? "text-on-primary bg-primary shadow-sm font-bold"
                 : "text-on-surface-variant hover:text-on-surface"
             }`}
           >
@@ -377,8 +375,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Divider */}
         <div className="relative flex items-center justify-center my-space-sm">
-          <div className="w-full h-px bg-outline-variant/30" />
-          <span className="absolute px-3 text-[12px] text-on-surface-variant bg-surface-container-lowest">
+          <div className="w-full h-px bg-outline-variant/60" />
+          <span className="absolute px-3 text-[12px] text-on-surface-variant bg-surface">
             or continue with credentials
           </span>
         </div>
@@ -432,6 +430,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     className="pr-3.5 text-on-surface-variant hover:text-on-surface flex items-center focus:outline-none cursor-pointer"
                   >
                     {showPassword ? (
@@ -471,8 +470,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <span className="flex items-center space-x-1">
                     {isUsernameValid ? (
                       <>
-                        <CheckCircle2 className="w-3.5 h-3.5 text-primary-container" />
-                        <span className="text-[11px] font-semibold text-primary-container">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-tertiary" />
+                        <span className="text-[11px] font-semibold text-tertiary">
                           Available
                         </span>
                       </>
@@ -537,6 +536,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     className="pr-3.5 text-on-surface-variant hover:text-on-surface flex items-center focus:outline-none cursor-pointer"
                   >
                     {showPassword ? (
@@ -553,7 +553,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <label className="text-[12px] font-medium text-on-surface-variant flex justify-between items-center px-1">
                   <span>Profile Avatar</span>
                   {avatarFile && (
-                    <span className="text-[11px] text-primary-container font-semibold flex items-center gap-1">
+                    <span className="text-[11px] text-tertiary font-semibold flex items-center gap-1">
                       <Check className="w-3 h-3" /> Image Selected
                     </span>
                   )}
@@ -578,7 +578,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           alt="Avatar Preview"
                           className="w-full h-full rounded-full object-cover"
                         />
-                        <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border border-background" />
+                        <span
+                          aria-label="Online"
+                          className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-success border border-background"
+                        />
                       </div>
                       <div className="flex flex-col min-w-0">
                         <div className="text-[13px] font-bold text-on-surface truncate">
@@ -603,7 +606,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <button
                         type="button"
                         onClick={handleRemoveAvatar}
-                        className="p-1.5 rounded-lg bg-surface-container hover:bg-error-container/30 text-outline hover:text-error transition-colors cursor-pointer"
+                        aria-label="Remove avatar"
+                        className="p-1.5 rounded-lg bg-surface-container hover:bg-error-container/50 text-on-surface-variant hover:text-error transition-colors cursor-pointer"
                         title="Remove avatar"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -676,7 +680,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <button
                         type="button"
                         onClick={handleRemoveCover}
-                        className="p-1 rounded-md bg-black/60 backdrop-blur-md text-white hover:bg-rose-500/80 transition-colors cursor-pointer"
+                        aria-label="Remove cover"
+                        className="p-1 rounded-md bg-black/60 backdrop-blur-md text-white hover:bg-[#DC2626] transition-colors cursor-pointer"
                         title="Remove cover"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -719,23 +724,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           )}
 
-          {/* Remember Checkbox & E2E Encrypted */}
+          {/* Remember Checkbox & Security */}
           <div className="flex items-center justify-between pt-1">
             <label className="flex items-center space-x-2 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded bg-surface-container text-primary-container focus:ring-0 focus:ring-offset-0 cursor-pointer accent-primary-container"
+                className="w-4 h-4 rounded bg-surface-container text-primary focus:ring-0 focus:ring-offset-0 cursor-pointer accent-primary"
               />
               <span className="text-[13px] text-on-surface-variant">
                 Stay signed in for 30 days
               </span>
             </label>
             <div className="flex items-center space-x-1.5 text-on-surface-variant">
-              <span className="w-2 h-2 rounded-full bg-primary-container animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-success" />
               <span className="text-[11px] font-semibold tracking-wide">
-                E2E Encrypted
+                Protected session
               </span>
             </div>
           </div>
@@ -745,7 +750,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 rounded-full text-[14px] font-bold text-on-primary bg-gradient-to-r from-primary-container via-primary-fixed-dim to-tertiary-container shadow-lg shadow-primary-container/30 hover:shadow-primary-container/50 active:scale-[0.98] transition-all flex items-center justify-center space-x-2 group cursor-pointer disabled:opacity-75"
+              className="w-full py-3 rounded-xl text-[14px] font-semibold text-on-primary bg-primary hover:bg-[#1D4ED8] active:bg-[#1E40AF] active:scale-[0.98] shadow-sm transition-all flex items-center justify-center space-x-2 group cursor-pointer disabled:opacity-60"
             >
               {isLoading ? (
                 <div className="flex items-center space-x-2">
@@ -770,21 +775,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </svg>
                   <span>
                     {mode === "login"
-                      ? "Authenticating Node..."
-                      : "Registering Identity..."}
+                      ? "Signing in..."
+                      : "Creating account..."}
                   </span>
                 </div>
               ) : successMessage ? (
                 <div className="flex items-center space-x-1.5">
-                  <Check className="w-4 h-4 text-emerald-400" />
+                  <Check className="w-4 h-4 text-on-primary" />
                   <span>{successMessage}</span>
                 </div>
               ) : (
                 <>
                   <span>
                     {mode === "register"
-                      ? "Claim Identity & Enter Pulse"
-                      : "Sign In to Pulse"}
+                      ? "Join Tawasol"
+                      : "Sign In to Tawasol"}
                   </span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                 </>
@@ -797,8 +802,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {isPage && (
           <div className="pt-3 text-center">
             <button
+              type="button"
               onClick={() => navigate("/explore")}
-              className="text-[13px] text-primary hover:underline inline-flex items-center gap-1 cursor-pointer font-medium"
+              className="text-[13px] text-tertiary hover:underline inline-flex items-center gap-1 cursor-pointer font-medium"
             >
               <Globe className="w-3.5 h-3.5" />
               <span>Browse public feeds on Explore without signing in</span>
@@ -808,22 +814,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Footer Terms & Policies */}
         <div className="mt-space-lg text-center text-[12px] text-on-surface-variant/80">
-          <span>By joining Pulse, you agree to our </span>
+          <span>By joining Tawasol, you agree to our </span>
           <a
             href="#"
-            className="text-on-surface hover:text-primary transition-colors underline decoration-outline-variant"
+            className="text-on-surface hover:text-tertiary transition-colors underline decoration-outline-variant"
           >
             Terms of Service
           </a>
           <span> & </span>
           <a
             href="#"
-            className="text-on-surface hover:text-primary transition-colors underline decoration-outline-variant"
+            className="text-on-surface hover:text-tertiary transition-colors underline decoration-outline-variant"
           >
             Privacy Policy
           </a>
-          <span className="block mt-1 text-[11px] text-outline">
-            Autonomous protocol v2.8 • Protected by PulseShield™
+          <span className="block mt-1 text-[11px] text-on-surface-variant">
+            Tawasol · Connect. Share. Belong.
           </span>
         </div>
       </div>

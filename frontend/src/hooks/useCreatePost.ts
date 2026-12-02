@@ -52,25 +52,56 @@ export function useCreatePost() {
       ];
 
       targetKeys.forEach((queryKey) => {
-        queryClient.setQueriesData({ queryKey }, (old: any) => {
-          if (!old) return old;
+        queryClient.setQueriesData({ queryKey }, (old: unknown) => {
+          if (!old || typeof old !== "object") return old;
+
+          const record = old as {
+            pages?: Array<{ posts?: Post[]; pagination?: { total?: number } }>;
+            data?: { posts?: Post[] };
+            posts?: Post[];
+          };
+
+          // Shape: InfiniteData<PaginatedPostsResponse>
+          if (Array.isArray(record.pages) && record.pages.length > 0) {
+            const [firstPage, ...restPages] = record.pages;
+            if (!Array.isArray(firstPage?.posts)) return old;
+            return {
+              ...record,
+              pages: [
+                {
+                  ...firstPage,
+                  posts: [hydratedPost, ...firstPage.posts],
+                  ...(firstPage.pagination &&
+                  typeof firstPage.pagination.total === "number"
+                    ? {
+                        pagination: {
+                          ...firstPage.pagination,
+                          total: firstPage.pagination.total + 1,
+                        },
+                      }
+                    : {}),
+                },
+                ...restPages,
+              ],
+            };
+          }
 
           // Shape: { data: { posts: Post[] } }
-          if (Array.isArray(old?.data?.posts)) {
+          if (Array.isArray(record.data?.posts)) {
             return {
-              ...old,
+              ...record,
               data: {
-                ...old.data,
-                posts: [hydratedPost, ...old.data.posts],
+                ...record.data,
+                posts: [hydratedPost, ...record.data.posts],
               },
             };
           }
 
           // Shape: { posts: Post[] }
-          if (Array.isArray(old?.posts)) {
+          if (Array.isArray(record.posts)) {
             return {
-              ...old,
-              posts: [hydratedPost, ...old.posts],
+              ...record,
+              posts: [hydratedPost, ...record.posts],
             };
           }
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Check,
@@ -9,9 +9,12 @@ import {
   Inbox,
 } from "lucide-react";
 import { PostCard } from "../components/PostCard";
+import { InfiniteListFooter } from "../components/InfiniteListFooter";
 import { useUserPosts } from "../hooks/useUserPosts";
 import { useGetUserById } from "../hooks/useGetUserById";
 import { useFollowUser } from "../hooks/useFollowUser";
+import { useInfiniteScrollTrigger } from "../hooks/useInfiniteScrollTrigger";
+import { flattenUniqueById } from "../lib/pagination";
 export const UserProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -20,8 +23,26 @@ export const UserProfilePage: React.FC = () => {
   const { mutate: handleToggleFollow, isPending: isFollowPending } =
     useFollowUser();
 
-  // Filter posts for profile
-  const profilePosts = useUserPosts(user?._id).data || [];
+  // Paginated posts for profile
+  const {
+    data: userPostsData,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useUserPosts(user?._id);
+
+  const profilePosts = useMemo(
+    () =>
+      flattenUniqueById((userPostsData?.pages ?? []).map((page) => page.posts)),
+    [userPostsData],
+  );
+
+  const { triggerIndex, setTriggerElement } = useInfiniteScrollTrigger({
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    itemCount: profilePosts.length,
+  });
 
   const handleShareProfile = () => {
     navigator.clipboard.writeText(`https://pulse.social/${user?._id}`);
@@ -180,7 +201,22 @@ export const UserProfilePage: React.FC = () => {
       {/* Feed Container */}
       <div className="flex flex-col">
         {profilePosts.length > 0 ? (
-          profilePosts.map((post) => <PostCard key={post._id} post={post} />)
+          <>
+            {profilePosts.map((post, index) => (
+              <div
+                key={post._id}
+                ref={index === triggerIndex ? setTriggerElement : undefined}
+              >
+                <PostCard post={post} />
+              </div>
+            ))}
+            <InfiniteListFooter
+              isFetchingNextPage={isFetchingNextPage}
+              hasNextPage={hasNextPage}
+              itemCount={profilePosts.length}
+              loadingLabel="Loading more posts..."
+            />
+          </>
         ) : (
           <div className="py-space-xl flex flex-col items-center justify-center text-center px-space-md text-on-surface-variant">
             <Inbox className="w-9 h-9 text-outline mb-2" />
