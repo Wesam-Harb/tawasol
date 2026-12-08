@@ -19,7 +19,7 @@ import { useLikedPosts, useCommentedPosts } from "../hooks/useUserInteractions";
 import { useInfiniteScrollTrigger } from "../hooks/useInfiniteScrollTrigger";
 import { flattenUniqueById } from "../lib/pagination";
 export const ProfilePage: React.FC = () => {
-  const { currentUser, setIsEditProfileModalOpen } = useApp();
+  const { setIsEditProfileModalOpen } = useApp();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"posts" | "comments" | "likes">(
     "posts",
@@ -65,7 +65,8 @@ export const ProfilePage: React.FC = () => {
   });
 
   const handleShareProfile = () => {
-    navigator.clipboard.writeText(`https://pulse.social/${currentUser.handle}`);
+    if (!user) return;
+    navigator.clipboard.writeText(`https://pulse.social/${user.username}`);
     setShowShareToast(true);
     setTimeout(() => setShowShareToast(false), 2000);
   };

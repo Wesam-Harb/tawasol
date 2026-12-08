@@ -22,7 +22,6 @@ import {
   Sun,
 } from "lucide-react";
 import { PulseLogo } from "./PulseLogo";
-import { useApp } from "../context/AppContext";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import type { LoginPayload, RegisterPayload } from "../types/auth";
@@ -42,7 +41,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onLogin,
   onRegister,
 }) => {
-  const { setCurrentUser } = useApp();
   const { login, register, isAuthenticated } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -178,14 +176,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (onRegister) {
           await onRegister(payload);
         } else {
-          register(payload);
-          setCurrentUser((prev) => ({
-            ...prev,
-            name: payload.fullName,
-            handle: payload.username,
-            avatar: avatarPreviewUrl || prev.avatar,
-            banner: coverPreviewUrl || prev.banner,
-          }));
+          await register(payload);
         }
 
         setIsLoading(false);

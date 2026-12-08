@@ -9,7 +9,7 @@ export const sendTokenInCookie = (userId: string, res: Response): string => {
   res.cookie("jwt", token, {
     maxAge: 15 * 24 * 60 * 60 * 1000, // 15 days in milliseconds
     httpOnly: true, // Prevents XSS (JavaScript cannot read this cookie)
-    sameSite: "strict", // Prevents CSRF attacks
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "strict", // Prevents CSRF attacks
     secure: process.env.NODE_ENV === "production", // Only HTTPS in production
   });
 

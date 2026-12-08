@@ -1,8 +1,11 @@
 import app from "./app.js";
 import db from "./config/db.js";
-
+import dotenv from "dotenv";
 db();
-
-app.listen(3000, () => {
-  console.log("Server is running on port 3000");
+dotenv.config();
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
 });
+
+
