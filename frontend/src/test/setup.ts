@@ -6,6 +6,7 @@ import { server } from "./server";
 class MockIntersectionObserver implements IntersectionObserver {
   readonly root: Element | Document | null = null;
   readonly rootMargin: string = "";
+  readonly scrollMargin: string = "";
   readonly thresholds: ReadonlyArray<number> = [];
   private readonly callback: IntersectionObserverCallback;
 
@@ -19,7 +20,7 @@ class MockIntersectionObserver implements IntersectionObserver {
     void this.callback;
   }
 
-  unobserve(_target: Element): void {}
+  unobserve(): void {}
 
   disconnect(): void {}
 
@@ -40,7 +41,7 @@ Object.defineProperty(globalThis, "IntersectionObserver", {
   value: MockIntersectionObserver,
 });
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 
 afterEach(() => {
   cleanup();
