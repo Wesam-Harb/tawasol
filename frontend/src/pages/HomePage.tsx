@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Globe, X, Image as ImageIcon } from "lucide-react";
+import { AlertCircle, Globe, Image as ImageIcon, Loader2, X } from "lucide-react";
 import { PostCard } from "../components/PostCard";
 import { InfiniteListFooter } from "../components/InfiniteListFooter";
 import { useAuthUser } from "../hooks/useAuth";
@@ -29,6 +29,9 @@ export const HomePage: React.FC = () => {
 
   const {
     data: homePostsData,
+    isLoading: isFeedLoading,
+    isError: isFeedError,
+    refetch: refetchFeed,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -229,7 +232,35 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* Posts Stream */}
-      {posts.length === 0 ? (
+      {isFeedLoading ? (
+        <div
+          role="status"
+          className="flex items-center justify-center gap-2 py-space-xl text-sm text-on-surface-variant bg-surface border-b border-outline-variant/30"
+        >
+          <Loader2 className="w-4 h-4 animate-spin" />
+          <span>Loading feed...</span>
+        </div>
+      ) : isFeedError ? (
+        <section
+          role="alert"
+          className="flex flex-col items-center justify-center px-space-md py-space-xl text-center bg-surface border-b border-outline-variant/30"
+        >
+          <AlertCircle className="w-10 h-10 text-error mb-space-sm" />
+          <h2 className="text-lg font-bold text-on-surface">
+            Failed to load feed
+          </h2>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-on-surface-variant">
+            Something went wrong while loading your posts.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetchFeed()}
+            className="mt-space-md rounded-xl bg-primary px-space-md py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-[#1D4ED8] cursor-pointer"
+          >
+            Retry
+          </button>
+        </section>
+      ) : posts.length === 0 ? (
         <section className="flex flex-col items-center justify-center px-space-md py-space-xl text-center bg-surface border-b border-outline-variant/30">
           <Globe className="w-10 h-10 text-primary-container mb-space-sm" />
           <h2 className="text-lg font-bold text-on-surface">
